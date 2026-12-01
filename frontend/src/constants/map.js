@@ -1,5 +1,5 @@
-// 지도 설정. 특정 학교에 묶지 않는다. 기본 중심은 환경변수로 바꿀 수 있고,
-// 값이 없으면 서울시청 좌표를 쓴다(현재 위치를 쓸 수 없을 때만 사용).
+// 지도 설정. 기본 중심은 환경변수로 바꿀 수 있고,
+// 값이 없으면 국립목포대학교 도림캠퍼스(전남 무안군 청계면) 좌표를 쓴다(현재 위치를 쓸 수 없을 때만 사용).
 const env = import.meta.env || {};
 
 const toNumber = (value, fallback) => {
@@ -16,8 +16,8 @@ export const KAKAO_MAP_KEY = /^your[-_]/i.test(rawKey) ? '' : rawKey;
  * 현재 위치를 쓸 수 없을 때(권한 거부·실패·미지원)만 이 좌표에서 시작한다.
  */
 export const CAMPUS_CENTER = {
-  lat: toNumber(env.VITE_CAMPUS_CENTER_LAT, 37.5665),
-  lng: toNumber(env.VITE_CAMPUS_CENTER_LNG, 126.978),
+  lat: toNumber(env.VITE_CAMPUS_CENTER_LAT, 34.9103),
+  lng: toNumber(env.VITE_CAMPUS_CENTER_LNG, 126.43617),
 };
 
 /** 카카오맵 확대 수준(숫자가 작을수록 확대). 3 ≈ 캠퍼스 한 구역 */

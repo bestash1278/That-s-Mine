@@ -145,13 +145,20 @@ export default function ItemDetailPage() {
         {/* 사진: 대표 사진 + 추가 사진 */}
         {imageUrls && imageUrls.length > 0 && (
           <div className="space-y-2">
-            <div className="w-full h-64 bg-gray-200 rounded-lg overflow-hidden">
+            {/* 사진 전체가 보이도록 잘라내지 않고(object-contain) 남는 곳은 배경으로 채운다. 누르면 원본을 새 탭에서 연다 */}
+            <a
+              href={imageUrls[Math.min(photoIndex, imageUrls.length - 1)]}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-72 w-full items-center justify-center overflow-hidden rounded-lg bg-gray-100 md:h-[28rem]"
+              aria-label="사진 원본 크게 보기(새 탭)"
+            >
               <img
                 src={imageUrls[Math.min(photoIndex, imageUrls.length - 1)]}
                 alt={`${title} 사진 ${Math.min(photoIndex, imageUrls.length - 1) + 1}/${imageUrls.length}`}
-                className="w-full h-full object-cover"
+                className="h-full w-full object-contain"
               />
-            </div>
+            </a>
             {imageUrls.length > 1 && (
               <ul className="flex gap-2" aria-label="추가 사진">
                 {imageUrls.map((url, index) => (
