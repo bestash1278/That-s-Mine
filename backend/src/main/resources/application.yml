@@ -33,8 +33,17 @@ spring:
       max-request-size: 16MB
 
 file:
-  # 업로드 이미지 저장 경로(backend 실행 위치 기준). /uploads/** 로 제공된다.
+  # 사진 저장 방식: local(서버 폴더, 기본) | supabase(Supabase Storage 공개 버킷)
+  # Render 무료처럼 재시작 때 로컬 파일이 지워지는 곳에 배포하면 supabase를 쓴다.
+  storage: ${FILE_STORAGE:local}
+  # local일 때 저장 경로(backend 실행 위치 기준). /uploads/** 로 제공된다.
   upload-dir: ${UPLOAD_DIR:uploads}
+
+# file.storage=supabase 일 때만 쓴다. 비밀 키는 환경변수로만 넣고 저장소에 적지 않는다.
+supabase:
+  url: ${SUPABASE_URL:}
+  secret-key: ${SUPABASE_SECRET_KEY:}
+  bucket: ${SUPABASE_BUCKET:}
 
 jwt:
   secret: ${JWT_SECRET:}

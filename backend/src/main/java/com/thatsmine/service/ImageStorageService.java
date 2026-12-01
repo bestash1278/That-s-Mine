@@ -1,7 +1,6 @@
 package com.thatsmine.service;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -9,15 +8,13 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.*;
 
 /**
  * 습득물·분실 신고 사진의 검사와 저장을 함께 쓴다.
  * - 장수(최대 3장)·용량(장당 5MB)·실제 파일 형식(매직 바이트)을 검사한다. 확장자나 Content-Type만 믿지 않는다.
  * - 파일명은 사용자가 보낸 이름을 쓰지 않고 UUID + 감지한 확장자로 만든다.
+ * - 실제 보관은 ImageStore(로컬 폴더 또는 Supabase Storage)가 맡는다. file.storage 설정으로 고른다.
  * - 트랜잭션이 롤백되면 이번에 쓴 파일도 지운다(DB에 없는 고아 파일 방지).
  */
 @Slf4j
@@ -27,8 +24,11 @@ public class ImageStorageService {
     public static final int MAX_IMAGES = 3;
     public static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
 
-    @Value("${file.upload-dir:uploads}")
-    private String uploadDir;
+    private final ImageStore imageStore;
+
+    public ImageStorageService(ImageStore imageStore) {
+        this.imageStore = imageStore;
+    }
 
     /** 비어 있는 파트를 뺀 실제 파일 목록 */
     public static List<MultipartFile> nonEmpty(List<MultipartFile> images) {
@@ -62,59 +62,48 @@ public class ImageStorageService {
         return detected;
     }
 
-    /** 파일을 저장하고 공개 URL(/uploads/...) 목록을 돌려준다. */
+    /** 파일을 저장하고 화면에서 쓸 사진 주소 목록을 돌려준다(로컬: /uploads/..., Supabase: https://...). */
     public List<String> store(List<MultipartFile> files, List<String> types) {
         if (files.isEmpty()) {
             return List.of();
         }
-        Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
-        List<Path> written = new ArrayList<>();
         List<String> urls = new ArrayList<>();
         try {
-            Files.createDirectories(uploadPath);
             for (int i = 0; i < files.size(); i++) {
-                String fileName = UUID.randomUUID() + "." + types.get(i);
-                Path target = uploadPath.resolve(fileName).normalize();
-                if (!target.startsWith(uploadPath)) {
-                    throw new IllegalStateException("잘못된 저장 경로입니다.");
-                }
-                try (InputStream in = files.get(i).getInputStream()) {
-                    Files.copy(in, target);
-                }
-                written.add(target);
-                urls.add("/uploads/" + fileName);
+                String type = types.get(i);
+                String fileName = UUID.randomUUID() + "." + type;
+                urls.add(imageStore.put(fileName, files.get(i).getBytes(), contentTypeOf(type)));
             }
         } catch (IOException e) {
-            deleteQuietly(written);
+            imageStore.deleteQuietly(urls);
             log.error("이미지 저장 실패", e);
             throw new IllegalStateException("사진을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", e);
         }
-        deleteOnRollback(written);
+        deleteOnRollback(urls);
         return urls;
     }
 
-    private static void deleteOnRollback(List<Path> written) {
-        if (written.isEmpty() || !TransactionSynchronizationManager.isSynchronizationActive()) {
+    static String contentTypeOf(String type) {
+        return switch (type) {
+            case "jpg" -> "image/jpeg";
+            case "png" -> "image/png";
+            case "webp" -> "image/webp";
+            default -> throw new IllegalArgumentException("지원하지 않는 이미지 형식: " + type);
+        };
+    }
+
+    private void deleteOnRollback(List<String> urls) {
+        if (urls.isEmpty() || !TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int status) {
                 if (status == STATUS_ROLLED_BACK) {
-                    deleteQuietly(written);
+                    imageStore.deleteQuietly(urls);
                 }
             }
         });
-    }
-
-    private static void deleteQuietly(List<Path> paths) {
-        for (Path path : paths) {
-            try {
-                Files.deleteIfExists(path);
-            } catch (IOException ignored) {
-                log.warn("업로드 파일 정리 실패: {}", path);
-            }
-        }
     }
 
     // ------------------------------------------------------------------ 형식 감지

@@ -11,9 +11,10 @@ React 빌드 결과를 Spring Boot가 함께 제공하는 **단일 서비스**�
 ```
 브라우저 ──► Spring Boot (포트 8080 또는 플랫폼의 PORT)
               ├─ /api/**        REST API
-              ├─ /uploads/**    업로드한 사진
+              ├─ /uploads/**    업로드한 사진(FILE_STORAGE=local일 때)
               └─ 그 밖의 GET     React 화면(index.html·정적 파일). /items 등 화면 주소를 새로 고쳐도 index.html
               └─ DB: MySQL 호환(환경변수 DB_*)
+사진(FILE_STORAGE=supabase) ──► Supabase Storage 공개 버킷. DB에는 https://...supabase.co/... 주소가 저장된다
 ```
 
 - `Dockerfile`(루트): Node로 프론트 빌드 → Gradle로 jar 빌드(`-PwithFrontend`로 프론트 결과를 jar의 `static/`에 포함) → JRE 이미지로 실행. 기본 프로필은 `demo`.
@@ -61,7 +62,11 @@ React 빌드 결과를 Spring Boot가 함께 제공하는 **단일 서비스**�
 | `DEMO_ACCOUNT_PASSWORD` | 시연 계정(`admin@demo.local`, `user1@demo.local`, `user2@demo.local`) 비밀번호, 8자 이상 | 직접 정함 | **필수**(없으면 시작 안 함) | 직접 정한다. 제출할 때 따로 전달한다 |
 | `VITE_KAKAO_MAP_KEY` | Kakao JavaScript 키(지도). **빌드 때** 화면에 들어간다 | Kakao 개발자 콘솔의 JavaScript 키 | 선택(비우면 지도 대신 안내와 건물별 목록) | 아래 4번. 이 키는 브라우저에 보이는 공개 키라서 허용 도메인으로 보호한다 |
 | `PORT` | 서버 포트 | `10000` | 플랫폼이 설정 | Render가 자동으로 넣는다(없으면 8080) |
-| `UPLOAD_DIR` | 업로드 사진 폴더 | `/app/uploads` | 선택 | 이미지의 기본값이 이미 설정됨 |
+| `FILE_STORAGE` | 사진 저장 방식 `local` \| `supabase` | `supabase` | render.yaml에 `supabase`로 들어 있음(로컬 기본 `local`) | — |
+| `SUPABASE_URL` | Supabase 프로젝트 주소 | `https://<프로젝트 ID>.supabase.co` | `supabase`일 때 필수 | Supabase → Project Settings → Data API(또는 API)의 Project URL |
+| `SUPABASE_SECRET_KEY` | Storage 업로드용 비밀 키 | `sb_secret_...`(옛 프로젝트는 `service_role` 키) | `supabase`일 때 필수 | Supabase → Project Settings → API Keys의 Secret key. **브라우저·저장소·채팅에 노출 금지** |
+| `SUPABASE_BUCKET` | 사진 버킷 이름 | `thatsmine-photos` | `supabase`일 때 필수 | render.yaml 기본값. Supabase에서 같은 이름의 **Public** 버킷을 만든다 |
+| `UPLOAD_DIR` | 업로드 사진 폴더(`local`일 때) | `/app/uploads` | 선택 | 이미지의 기본값이 이미 설정됨 |
 | `JWT_EXPIRATION` | 토큰 유효 시간(ms) | `86400000` | 선택 | 기본 24시간 |
 
 ## 4. 사용자가 직접 할 일 (Render + TiDB Cloud 기준, 순서대로)
@@ -73,6 +78,7 @@ React 빌드 결과를 Spring Boot가 함께 제공하는 **단일 서비스**�
 3. **TiDB Cloud Starter 인스턴스를 만든다.** 가입 → Starter 인스턴스 생성(리전 선택) → Connect 화면에서 host·port·user·password를 확인 → SQL 편집기에서 `CREATE DATABASE thatsmine CHARACTER SET utf8mb4;` 실행.
 4. **Render에서 서비스를 만든다.** 가입(GitHub 연동) → New → Blueprint → 이 저장소 선택(루트의 `render.yaml`을 읽는다). 또는 New → Web Service → Docker → 이 저장소.
 5. **환경변수를 입력한다.** `render.yaml`에서 `sync: false`인 항목(`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_OPTIONS`, `JWT_SECRET`, `DEMO_ACCOUNT_PASSWORD`, `VITE_KAKAO_MAP_KEY`)을 위 3번 표대로 대시보드에 입력한다. `DB_PORT`는 TiDB `4000`이 기본으로 들어 있다.
+   - 사진 저장소(Supabase)는 아래 4-1을 먼저 마치고 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 입력한다. `FILE_STORAGE=supabase`, `SUPABASE_BUCKET=thatsmine-photos`는 render.yaml에 들어 있다(대시보드에서 직접 만든 서비스라면 이 둘도 입력). 값이 비어 있으면 서버가 어떤 환경변수가 빠졌는지 한국어로 알리고 시작하지 않는다.
 6. **배포를 실행한다.** 첫 빌드는 Node·Gradle 의존성을 받아 몇 분 걸린다. 배포가 끝나면 `https://<서비스 이름>.onrender.com` 주소가 생긴다.
 7. **Kakao 허용 도메인을 추가한다**(지도를 쓸 때). [Kakao Developers](https://developers.kakao.com) → 내 애플리케이션 → 앱 설정의 **플랫폼 → Web**에 위 주소를 사이트 도메인으로 추가한다. 키를 나중에 넣거나 바꾸면 환경변수를 고친 뒤 **다시 배포**해야 한다(빌드 때 들어가므로). 지도를 안 쓰면 이 단계는 건너뛴다.
 8. **첫 배포 후 확인 순서**
@@ -81,6 +87,22 @@ React 빌드 결과를 Spring Boot가 함께 제공하는 **단일 서비스**�
    3. `powershell -ExecutionPolicy Bypass -File .\scripts\smoke-test.ps1 -BaseUrl https://<주소>` 를 실행한다(시연 계정 비밀번호는 실행할 때 입력한다).
    4. `user2@demo.local`로 로그인해 마이페이지, 과업 A(`파란색 파우치` 검색 → 상세)를 직접 확인한다.
 9. **주소를 기록한다.** `docs/DEPLOY_URL.txt`에 주소 한 줄을 적고, `scripts/smoke-test.ps1` 결과를 아래 "배포 확인 결과"에 붙이거나 `run-all.ps1 -From 13 -To 13`을 다시 실행해 기록하게 한다.
+
+### 4-1. 사진 저장소(Supabase) 준비
+
+Render 무료 플랜은 재시작·재배포 때 서버 폴더의 파일이 지워지므로, 사진은 Supabase Storage(무료 1 GB)에 저장한다. 별도 SDK 없이 Storage REST API를 호출한다(`SupabaseImageStore`).
+
+1. [supabase.com](https://supabase.com)에 가입하고 새 프로젝트를 만든다(DB는 쓰지 않고 Storage만 쓴다).
+2. **Storage → New bucket**: 이름 `thatsmine-photos`, **Public bucket 켬**. 화면에서 `<img>`로 바로 보여 주기 때문에 공개 버킷이어야 한다. 원하면 허용 형식을 `image/jpeg, image/png, image/webp`, 최대 크기를 5 MB로 제한한다(서버도 같은 검사를 한다).
+3. **Project Settings → API Keys**에서 Secret key(`sb_secret_...`)를 만들거나 복사한다. 옛 프로젝트라 Legacy 탭만 있으면 `service_role` 키를 쓴다. **publishable/anon 키가 아니다.** 이 키는 버킷 정책을 무시하는 관리자 키라 Render 환경변수에만 넣는다.
+4. **Project Settings → Data API(또는 API)**에서 Project URL을 복사한다.
+5. Render 환경변수에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 넣고 다시 배포한다.
+6. 확인: 시연 계정으로 로그인 → 습득물 신고에 사진 1장을 올리고 제출 → 상세 화면에 사진이 보이는지, Supabase Storage 버킷에 UUID 이름 파일이 생겼는지 본다. Render에서 **Manual Deploy → Restart service** 후에도 사진이 보이면 성공.
+
+주의
+- 저장소를 바꾸기 **전에** 올린 사진(`/uploads/...` 주소)은 이미 Render에서 지워졌으므로 되살릴 수 없다. 그 게시물은 수정 화면에서 사진을 다시 올리거나, 시연 데이터 초기화로 정리한다.
+- 공개 버킷이라 주소를 아는 사람은 사진을 볼 수 있다. 사진에는 소유자 확인용 정보(이름·학번 등)가 보이지 않게 찍도록 신고 화면 안내를 유지한다.
+- 로컬 개발·테스트는 기본값 `FILE_STORAGE=local`이라 이전과 똑같이 `uploads/` 폴더를 쓴다.
 
 ## 5. 로컬에서 공유하기 (docker compose)
 
@@ -97,7 +119,9 @@ Docker 없이 같은 결과물을 확인하려면 `powershell -ExecutionPolicy B
 
 ## 6. 한계
 
-- **Render 무료 플랜은 15분 동안 요청이 없으면 잠들고(깨우는 데 약 1분), 로컬 파일이 재시작·재배포 때 사라진다.** 그래서 사용자가 올린 **사진 파일이 사라진다**(DB의 사진 기록은 남아 이미지가 깨져 보인다). 시연 데이터에는 사진이 없고 평가 과업 B도 사진 선택 동작만 보는 용도라 시연에는 영향이 작지만, 사진을 오래 보존하려면 영구 디스크(유료 플랜) 또는 외부 저장소가 필요하다(이 프로젝트에는 구현되어 있지 않다).
+- **Render 무료 플랜은 15분 동안 요청이 없으면 잠들고(깨우는 데 약 1분), 로컬 파일이 재시작·재배포 때 사라진다.** 그래서 사진은 `FILE_STORAGE=supabase`로 Supabase Storage에 저장한다(4-1). `local`로 배포하면 올린 사진이 재시작 때 사라지고 DB 기록만 남아 이미지가 깨져 보인다.
+- Supabase 무료 프로젝트는 오래(약 1주) 쓰지 않으면 일시 정지될 수 있다. 평가 전에 대시보드에서 상태를 확인한다. 조건은 가입할 때 Supabase 요금 안내에서 다시 확인한다.
+- 수정 화면에서 지운 사진은 DB에서만 빠지고 저장소 파일은 남긴다(기존 정책, 이력 보존). 등록이 실패해 롤백되면 그때 올린 파일은 지운다.
 - 무료 플랜의 월 750시간이 끝나면 서비스가 정지된다. 평가 직전에 한 번 열어 두는 것이 안전하다.
 - 중복 제출 방지는 서버 한 대 기준이다. Render 무료는 한 대라 문제없지만 여러 대로 늘리면 DB 제약이 필요하다.
 - 시연 데이터 초기화는 관리자 API뿐이고 화면 버튼은 없다(요청에 따라 만들지 않음). 시연 계정은 DB가 비었을 때 한 번 만들어진다. 비밀번호를 바꾸려면 `reset-demo`(관리자로 로그인해 호출) 또는 DB를 비우고 새 비밀번호로 재시작해야 한다.

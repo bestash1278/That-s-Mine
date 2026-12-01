@@ -27,6 +27,16 @@ services:
         sync: false
       - key: DEMO_ACCOUNT_PASSWORD
         sync: false
+      # 사진 저장소: Render 무료는 재시작·재배포 때 로컬 파일이 지워지므로 Supabase Storage에 저장한다.
+      - key: FILE_STORAGE
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      # Supabase 비밀 키(sb_secret_... 또는 옛 service_role). 서버에서만 쓴다.
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: thatsmine-photos
       # Kakao JavaScript 키(선택). 빌드 때 이미지에 들어간다. 비워 두면 지도 대신 대체 화면.
       - key: VITE_KAKAO_MAP_KEY
         sync: false
