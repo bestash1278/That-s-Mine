@@ -72,7 +72,7 @@ class MyPageApiTest {
                 .reporter(finder).category(clothing).foundBuilding(studentCenter)
                 .title(title).privateFeatures("손잡이 안쪽 흠집")
                 .foundDate(LocalDate.now().minusDays(1)).foundLocation("학생회관")
-                .custodyType(CustodyType.PENDING_HANDOVER).status(status).build());
+                .custodyType(CustodyType.LEFT_AT_LOCATION).status(status).build());
     }
 
     private MockMultipartFile part(Object request) throws Exception {
@@ -84,7 +84,7 @@ class MyPageApiTest {
                 .title(title).categoryId(clothing.getCategoryId())
                 .foundDate(LocalDate.now().minusDays(1)).foundBuildingId(studentCenter.getBuildingId())
                 .privateFeatures("손잡이 안쪽 흠집")
-                .custodyType(CustodyType.PENDING_HANDOVER);
+                .custodyType(CustodyType.LEFT_AT_LOCATION);
     }
 
     @Test

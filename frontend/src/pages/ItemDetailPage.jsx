@@ -99,6 +99,7 @@ export default function ItemDetailPage() {
   const isSameBuilding = foundBuildingName && storageInfo?.buildingName === foundBuildingName;
   const isReturned = status === FoundItemStatus.RETURNED;
   const isTemporary = custodyType === 'TEMPORARY';
+  const isLeftAtLocation = custodyType === 'LEFT_AT_LOCATION';
 
   return (
     <div className="space-y-6 pb-52 lg:pb-6">
@@ -196,6 +197,13 @@ export default function ItemDetailPage() {
               <p className="text-sm font-medium">습득자가 임시 보관 중</p>
               <p className="text-xs text-sub">
                 습득자의 연락처는 공개되지 않아요. 반환 신청을 하면 관리 부서가 연결해 드려요.
+              </p>
+            </div>
+          ) : isLeftAtLocation ? (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">발견한 곳에 그대로 있어요</p>
+              <p className="text-xs text-sub">
+                습득자가 물건을 옮기지 않았어요. 위의 발견 위치로 가서 직접 확인해 주세요. 이미 다른 사람이 가져갔을 수도 있어요.
               </p>
             </div>
           ) : !storageInfo ? (

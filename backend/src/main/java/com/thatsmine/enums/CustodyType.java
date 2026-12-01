@@ -1,8 +1,10 @@
 package com.thatsmine.enums;
 
 public enum CustodyType {
-    PENDING_HANDOVER("PENDING_HANDOVER", "관리 부서에 전달 예정"),
-    HANDED_OVER("HANDED_OVER", "관리 부서에 전달 완료"),
+    /** 발견한 자리에 그대로 두고 옴. 주인이 발견 위치에서 직접 찾는다(보관 장소 없음, 반환 신청 없음) */
+    LEFT_AT_LOCATION("LEFT_AT_LOCATION", "습득 위치에 그대로 둠"),
+    /** 관리 부서·공식 보관 장소에 맡김. 보관 장소를 함께 받는다 */
+    HANDED_OVER("HANDED_OVER", "관리 부서에 전달"),
     TEMPORARY("TEMPORARY", "습득자가 임시 보관 중");
 
     private final String value;

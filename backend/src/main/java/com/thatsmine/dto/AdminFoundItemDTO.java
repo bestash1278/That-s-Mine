@@ -98,8 +98,8 @@ public class AdminFoundItemDTO {
         if (item.getStatus() == FoundItemStatus.REPORTED) {
             return "보관 장소 확인 중";
         }
-        if (item.getCustodyType() == CustodyType.PENDING_HANDOVER) {
-            return "보관 장소 확인 중";
+        if (item.getCustodyType() == CustodyType.LEFT_AT_LOCATION) {
+            return "발견한 곳에 그대로 있음";
         }
         if (item.getStorage() != null) {
             return item.getStorage().getStorageName();

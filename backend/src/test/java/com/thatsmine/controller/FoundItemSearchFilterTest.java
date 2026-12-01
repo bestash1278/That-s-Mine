@@ -82,7 +82,7 @@ class FoundItemSearchFilterTest {
     private FoundItem item(String title, Category category, CampusBuilding building, LocalDate foundDate, FoundItemStatus status) {
         return foundItemRepository.save(FoundItem.builder().reporter(reporter).category(category).foundBuilding(building)
                 .title(title).description(title + " 설명").foundDate(foundDate).foundTime(LocalTime.of(10, 0))
-                .foundLocation(building.getBuildingName()).custodyType(CustodyType.PENDING_HANDOVER).status(status).build());
+                .foundLocation(building.getBuildingName()).custodyType(CustodyType.LEFT_AT_LOCATION).status(status).build());
     }
 
     @Test

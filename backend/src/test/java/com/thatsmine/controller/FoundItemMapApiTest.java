@@ -69,7 +69,7 @@ class FoundItemMapApiTest {
                 .reporter(user).category(category).foundBuilding(building)
                 .title(title).foundDate(LocalDate.now()).foundLocation(building != null ? building.getBuildingName() : "외부")
                 .foundLatitude(lat).foundLongitude(lng)
-                .custodyType(CustodyType.PENDING_HANDOVER).status(status)
+                .custodyType(CustodyType.LEFT_AT_LOCATION).status(status)
                 .build();
     }
 

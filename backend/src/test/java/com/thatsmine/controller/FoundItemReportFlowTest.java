@@ -84,7 +84,7 @@ class FoundItemReportFlowTest {
                 .foundDate(LocalDate.now())
                 .foundBuildingId(studentCenter.getBuildingId())
                 .foundLocationDetail("1층 정문 우산꽂이")
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .build();
 
         mockMvc.perform(multipart("/api/v1/found-items").file(requestPart(request)).header("Authorization", bearer))
@@ -92,12 +92,12 @@ class FoundItemReportFlowTest {
                 .andExpect(jsonPath("$.data.itemId").isNumber())
                 .andExpect(jsonPath("$.data.foundLocation").value("학생회관"))
                 .andExpect(jsonPath("$.data.foundBuildingName").value("학생회관"))
-                .andExpect(jsonPath("$.data.storageStatusLabel").value("보관 장소 확인 중"))
+                .andExpect(jsonPath("$.data.storageStatusLabel").value("발견한 곳에 그대로 있음"))
                 .andExpect(jsonPath("$.data.foundLatitude").value(nullValue()));
     }
 
     @Test
-    @DisplayName("관리 부서에 전달 완료 + 공식 보관 장소 선택 시 보관 위치가 저장됨")
+    @DisplayName("관리 부서에 전달 + 공식 보관 장소 선택 시 보관 위치가 저장됨")
     void reportHandedOverWithOfficialStorage() throws Exception {
         CreateFoundItemRequest request = CreateFoundItemRequest.builder()
                 .title("검은색 우산")
@@ -137,7 +137,7 @@ class FoundItemReportFlowTest {
     void fakeImageRejected() throws Exception {
         CreateFoundItemRequest request = CreateFoundItemRequest.builder()
                 .title("검은색 우산").categoryId(clothing.getCategoryId()).foundDate(LocalDate.now())
-                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.PENDING_HANDOVER).build();
+                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.LEFT_AT_LOCATION).build();
         MockMultipartFile fake = new MockMultipartFile("images", "photo.jpg", "image/jpeg", "not an image".getBytes());
 
         mockMvc.perform(multipart("/api/v1/found-items").file(requestPart(request)).file(fake).header("Authorization", bearer))
@@ -150,7 +150,7 @@ class FoundItemReportFlowTest {
     void tooManyImages() throws Exception {
         CreateFoundItemRequest request = CreateFoundItemRequest.builder()
                 .title("검은색 우산").categoryId(clothing.getCategoryId()).foundDate(LocalDate.now())
-                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.PENDING_HANDOVER).build();
+                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.LEFT_AT_LOCATION).build();
         byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0};
 
         var builder = multipart("/api/v1/found-items").file(requestPart(request));
@@ -189,7 +189,7 @@ class FoundItemReportFlowTest {
     void duplicateSubmissionRejected() throws Exception {
         CreateFoundItemRequest request = CreateFoundItemRequest.builder()
                 .title("검은색 우산").categoryId(clothing.getCategoryId()).foundDate(LocalDate.now())
-                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.PENDING_HANDOVER).build();
+                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.LEFT_AT_LOCATION).build();
 
         mockMvc.perform(multipart("/api/v1/found-items").file(requestPart(request)).header("Authorization", bearer))
                 .andExpect(status().isOk());
@@ -200,7 +200,7 @@ class FoundItemReportFlowTest {
 
         CreateFoundItemRequest other = CreateFoundItemRequest.builder()
                 .title("검은색 장우산").categoryId(clothing.getCategoryId()).foundDate(LocalDate.now())
-                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.PENDING_HANDOVER).build();
+                .foundBuildingId(studentCenter.getBuildingId()).custodyType(CustodyType.LEFT_AT_LOCATION).build();
         mockMvc.perform(multipart("/api/v1/found-items").file(requestPart(other)).header("Authorization", bearer))
                 .andExpect(status().isOk());
     }

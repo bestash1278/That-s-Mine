@@ -121,7 +121,7 @@ public class FoundItem {
         this.foundLongitude = foundLongitude;
     }
 
-    /** 보관 상태와 보관 장소. 전달 완료(HANDED_OVER)가 아니면 보관 장소를 모두 비운다. */
+    /** 보관 상태와 보관 장소. 관리 부서에 전달(HANDED_OVER)이 아니면 보관 장소를 모두 비운다. */
     public void updateCustody(CustodyType custodyType, StorageLocation storage, String storageLocation,
                               String storageLocationDetail, BigDecimal storageLatitude, BigDecimal storageLongitude) {
         this.custodyType = custodyType;

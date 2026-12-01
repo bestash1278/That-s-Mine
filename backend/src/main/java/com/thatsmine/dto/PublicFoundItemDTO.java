@@ -107,6 +107,9 @@ public class PublicFoundItemDTO {
         if (item.getCustodyType() == CustodyType.TEMPORARY) {
             return "습득자가 임시 보관 중";
         }
+        if (item.getCustodyType() == CustodyType.LEFT_AT_LOCATION) {
+            return "발견한 곳에 그대로 있음";
+        }
         if (item.getStorage() != null) {
             return item.getStorage().getStorageName();
         }

@@ -40,6 +40,9 @@ public final class ReturnPolicy {
         if (status == FoundItemStatus.HIDDEN) {
             return "신청할 수 없는 물품입니다.";
         }
+        if (custodyType == CustodyType.LEFT_AT_LOCATION && status == FoundItemStatus.REPORTED) {
+            return "습득자가 발견한 곳에 그대로 두고 간 물품이에요. 반환 신청 없이 발견 위치에서 직접 확인해 주세요.";
+        }
         if (!isRequestable(status, custodyType)) {
             return "아직 보관 장소가 확정되지 않은 물품입니다. 보관 장소가 정해진 뒤에 신청할 수 있습니다.";
         }

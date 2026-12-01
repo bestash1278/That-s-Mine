@@ -429,8 +429,11 @@ export default function ReportFoundPage() {
             반환 신청이 들어오면 관리 부서가 연결해 드려요.
           </p>
         )}
-        {draft.custodyType === CustodyType.PENDING_HANDOVER && (
-          <p className="text-sm text-sub">관리 부서에 맡긴 뒤에는 마이페이지에서 보관 장소를 바꿀 수 있어요.</p>
+        {draft.custodyType === CustodyType.LEFT_AT_LOCATION && (
+          <p className="text-sm text-sub">
+            다른 사용자에게는 "발견한 곳에 그대로 있음"으로 보이고, 반환 신청 없이 발견 위치에서 직접 찾게 돼요.
+            위의 &lsquo;상세 위치&rsquo;에 놓아 둔 자리를 자세히 적어 주세요. 나중에 관리 부서에 맡기면 마이페이지에서 바꿀 수 있어요.
+          </p>
         )}
       </FormSection>
 

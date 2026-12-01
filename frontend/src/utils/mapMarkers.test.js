@@ -20,7 +20,7 @@ const items = [
   },
   // 같은 도서관, 보관 장소 미확정
   {
-    itemId: 2, title: '남색 파우치', status: 'REPORTED', custodyType: 'PENDING_HANDOVER',
+    itemId: 2, title: '남색 파우치', status: 'REPORTED', custodyType: 'LEFT_AT_LOCATION',
     markerLatitude: 37.4979, markerLongitude: 126.9566, markerApproximate: true, foundBuildingName: '도서관',
   },
   // 같은 보관 장소
@@ -51,7 +51,7 @@ describe('buildMarkerGroups', () => {
     expect(library.items.map((i) => i.itemId)).toEqual([1, 2]);
     expect(library.approximate).toBe(true);
 
-    // 보관 마커는 전달 완료이면서 반환되지 않은 물품만 (1, 3)
+    // 보관 마커는 관리 부서에 전달이면서 반환되지 않은 물품만 (1, 3)
     expect(storage).toHaveLength(1);
     expect(storage[0].items.map((i) => i.itemId)).toEqual([1, 3]);
     expect(storage[0].label).toBe('학생지원팀 분실물 보관함');

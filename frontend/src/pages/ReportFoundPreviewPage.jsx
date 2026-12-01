@@ -147,7 +147,7 @@ export default function ReportFoundPreviewPage() {
               <Row label="보관 장소 설명">{draft.storageLocationDetail.trim()}</Row>
             </>
           )}
-          {draft.custodyType === CustodyType.PENDING_HANDOVER && <Row label="보관 장소">보관 장소 확인 중</Row>}
+          {draft.custodyType === CustodyType.LEFT_AT_LOCATION && <Row label="보관 장소">발견한 곳에 그대로 있음</Row>}
           {draft.custodyType === CustodyType.TEMPORARY && (
             <Row label="공개되는 내용">습득자가 임시 보관 중 (연락처 비공개)</Row>
           )}

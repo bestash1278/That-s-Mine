@@ -126,7 +126,7 @@ class FoundItemControllerTest {
                 .foundLatitude(new BigDecimal("37.4979"))
                 .foundLongitude(new BigDecimal("126.9566"))
                 .foundLocationDetail("열람실")
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .status(FoundItemStatus.REPORTED)
                 .build();
         foundItemRepository.save(item);
@@ -156,7 +156,7 @@ class FoundItemControllerTest {
                 .foundLatitude(new BigDecimal("37.4979"))
                 .foundLongitude(new BigDecimal("126.9566"))
                 .foundLocationDetail("열람실")
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .status(FoundItemStatus.REPORTED)
                 .build();
         foundItemRepository.save(item);
@@ -250,7 +250,7 @@ class FoundItemControllerTest {
                 .foundLatitude(new BigDecimal("37.4979"))
                 .foundLongitude(new BigDecimal("126.9566"))
                 .foundBuildingId(testBuilding.getBuildingId())
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .build();
 
         mockMvc.perform(multipart("/api/v1/found-items")
@@ -273,7 +273,7 @@ class FoundItemControllerTest {
                 .foundLatitude(new BigDecimal("91"))
                 .foundLongitude(new BigDecimal("126.9566"))
                 .foundBuildingId(testBuilding.getBuildingId())
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .build();
 
         mockMvc.perform(multipart("/api/v1/found-items")
@@ -305,7 +305,7 @@ class FoundItemControllerTest {
                 .foundLatitude(new BigDecimal("37.4979"))
                 .foundLongitude(new BigDecimal("126.9566"))
                 .foundBuildingId(testBuilding.getBuildingId())
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .representativeImageIndex(0)
                 .build();
 
@@ -338,7 +338,7 @@ class FoundItemControllerTest {
                 .foundLatitude(new BigDecimal("37.4979"))
                 .foundLongitude(new BigDecimal("126.9566"))
                 .foundLocationDetail("열람실")
-                .custodyType(CustodyType.PENDING_HANDOVER)
+                .custodyType(CustodyType.LEFT_AT_LOCATION)
                 .status(FoundItemStatus.REPORTED)
                 .build();
         foundItemRepository.save(item1);
@@ -368,7 +368,7 @@ class FoundItemControllerTest {
         mockMvc.perform(get("/api/v1/found-items")
                 .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.content[1].storageStatusLabel").value("보관 장소 확인 중"))
+                .andExpect(jsonPath("$.data.content[1].storageStatusLabel").value("발견한 곳에 그대로 있음"))
                 .andExpect(jsonPath("$.data.content[0].storageStatusLabel").value("테스트 보관소"));
     }
 }

@@ -183,7 +183,7 @@ function StatusDialog({ dialog, onClose, onDone }) {
 }
 
 function StorageDialog({ item, storageLocations, onClose, onDone }) {
-  const [custodyType, setCustodyType] = useState(item.custodyType || CustodyType.PENDING_HANDOVER);
+  const [custodyType, setCustodyType] = useState(item.custodyType || CustodyType.LEFT_AT_LOCATION);
   const [storageId, setStorageId] = useState(item.storageInfo?.storageId ? String(item.storageInfo.storageId) : '');
   const [detail, setDetail] = useState(item.storageLocationDetail || '');
   const [busy, setBusy] = useState(false);
@@ -258,7 +258,7 @@ function StorageDialog({ item, storageLocations, onClose, onDone }) {
           </>
         )}
         <p className="text-xs text-sub">
-          '관리 부서에 전달 완료'로 지정하면 신고 접수 상태의 물품은 '보관 중'으로 바뀌고, '전달 예정'으로 되돌리면 다시 '신고 접수'가 돼요.
+          '관리 부서에 전달'로 지정하면 신고 접수 상태의 물품은 '보관 중'으로 바뀌고, '습득 위치에 그대로 둠'으로 되돌리면 다시 '신고 접수'가 돼요.
         </p>
         {error && (
           <p role="alert" className="rounded bg-red-50 p-3 text-sm text-error">

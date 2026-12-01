@@ -23,6 +23,7 @@ import com.thatsmine.exception.NotFoundException;
 import com.thatsmine.repository.CampusBuildingRepository;
 import com.thatsmine.repository.FoundItemImageRepository;
 import com.thatsmine.repository.FoundItemRepository;
+import com.thatsmine.repository.LostReportRepository;
 import com.thatsmine.repository.ReturnRequestRepository;
 import com.thatsmine.repository.StorageLocationRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +54,7 @@ public class AdminService {
     private final CampusBuildingRepository campusBuildingRepository;
     private final StorageLocationRepository storageLocationRepository;
     private final ReturnRequestRepository returnRequestRepository;
+    private final LostReportRepository lostReportRepository;
 
     // ------------------------------------------------------------------ 습득물
 
@@ -85,8 +88,8 @@ public class AdminService {
     }
 
     /**
-     * 실제 보관 위치 지정. 보관 장소가 정해지면(전달 완료) 접수 상태는 '보관 중'으로,
-     * 다시 '전달 예정'으로 돌리면 '신고 접수'로 함께 맞춘다. 반환 완료된 물품은 바꾸지 않는다.
+     * 실제 보관 위치 지정. 보관 장소가 정해지면(관리 부서에 전달) 접수 상태는 '보관 중'으로,
+     * 다시 '습득 위치에 그대로 둠'으로 돌리면 '신고 접수'로 함께 맞춘다. 반환 완료된 물품은 바꾸지 않는다.
      */
     @Transactional
     public AdminFoundItemDTO updateStorage(Long itemId, AdminStorageRequest request) {
@@ -119,7 +122,7 @@ public class AdminService {
             }
         } else {
             item.updateCustody(custody, null, null, null, null, null);
-            if (custody == CustodyType.PENDING_HANDOVER && item.getStatus() == FoundItemStatus.STORED) {
+            if (custody == CustodyType.LEFT_AT_LOCATION && item.getStatus() == FoundItemStatus.STORED) {
                 item.changeStatus(FoundItemStatus.REPORTED);
             }
         }
@@ -180,6 +183,27 @@ public class AdminService {
                 trimToNull(request.getDescription()));
         campusBuildingRepository.flush();
         return CampusBuildingDTO.from(building);
+    }
+
+    /**
+     * 건물 삭제. 보관 장소·습득물·분실 신고가 이 건물을 쓰고 있으면 기록이 깨지므로 지우지 않고 이유를 알려 준다.
+     */
+    @Transactional
+    public void deleteBuilding(Long buildingId) {
+        CampusBuilding building = campusBuildingRepository.findById(buildingId)
+                .orElseThrow(() -> new NotFoundException("건물을 찾을 수 없습니다."));
+        long storages = storageLocationRepository.countByBuilding_BuildingId(buildingId);
+        long items = foundItemRepository.countByFoundBuilding_BuildingId(buildingId);
+        long reports = lostReportRepository.countByLostBuilding_BuildingId(buildingId);
+        if (storages + items + reports > 0) {
+            List<String> uses = new ArrayList<>();
+            if (storages > 0) uses.add("보관 장소 " + storages + "곳");
+            if (items > 0) uses.add("습득물 " + items + "건");
+            if (reports > 0) uses.add("분실 신고 " + reports + "건");
+            throw new ConflictException("'" + building.getBuildingName() + "'을(를) 쓰는 " + String.join(", ", uses)
+                    + "이 있어 삭제할 수 없어요." + (storages > 0 ? " 이 건물의 보관 장소를 먼저 삭제해 주세요." : ""));
+        }
+        campusBuildingRepository.delete(building);
     }
 
     // ------------------------------------------------------------------ 공식 보관 장소
@@ -332,5 +356,20 @@ public class AdminService {
 
     private static String trimToNull(String value) {
         return FoundItemService.trimToNull(value);
+    }
+
+    /**
+     * 보관 장소 삭제. 이 장소에 보관된(또는 보관됐던) 습득물이 있으면 지우지 않고 "사용 중지"를 안내한다.
+     */
+    @Transactional
+    public void deleteStorageLocation(Long storageId) {
+        StorageLocation storage = storageLocationRepository.findById(storageId)
+                .orElseThrow(() -> new NotFoundException("보관 장소를 찾을 수 없습니다."));
+        long items = foundItemRepository.countByStorage_StorageId(storageId);
+        if (items > 0) {
+            throw new ConflictException("'" + storage.getStorageName() + "'에 보관 기록이 있는 습득물 " + items
+                    + "건이 있어 삭제할 수 없어요. 더 쓰지 않는 장소라면 '사용 중지'로 바꿔 주세요.");
+        }
+        storageLocationRepository.delete(storage);
     }
 }

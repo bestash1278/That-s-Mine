@@ -45,7 +45,7 @@
 
 ### 상태값 (프론트·백엔드 같은 문자열)
 - 습득물 `status`: `REPORTED` 신고 접수, `STORED` 보관 중, `RETURN_PENDING` 반환 진행 중, `RETURNED` 반환 완료, `HIDDEN` 숨김 처리
-- 보관 유형 `custodyType`(처리 상태와 독립): `PENDING_HANDOVER` 관리 부서에 전달 예정, `HANDED_OVER` 전달 완료, `TEMPORARY` 습득자가 임시 보관
+- 보관 유형 `custodyType`(처리 상태와 독립): `LEFT_AT_LOCATION` 습득 위치에 그대로 둠(반환 신청 불가, 발견 위치에서 직접 확인), `HANDED_OVER` 관리 부서에 전달, `TEMPORARY` 습득자가 임시 보관
 - 분실 신고 `status`: `SEARCHING`, `FOUND`, `CLOSED`
 - 반환 신청 `status`: `PENDING`, `APPROVED`, `REJECTED`, `COMPLETED`, `CANCELLED`
 - 사용자 `role`: `USER`, `ADMIN`
@@ -80,7 +80,7 @@
 | GET | `/found-items/recent?limit=8` | 비회원 | 최근 등록 |
 | GET | `/found-items/map` | 비회원 | 지도 영역 검색(최대 300건). 필수 `minLat,maxLat,minLng,maxLng`, 선택 `keyword,categoryId,status,startDate,endDate`. 영역이 범위 밖이거나 최소>최대면 400(`fieldErrors.bounds`). 응답에 `markerLatitude/markerLongitude/markerApproximate`(좌표가 없으면 건물 좌표로 대신, true) |
 | GET | `/found-items/{id}` | 비회원 | 상세. **공개 DTO**: 사진, 특징, 발견 날짜·위치, 보관 상태·장소·`storageInfo`(문의처·운영 시간·수령 절차), 등록 시각. 비공개 특징·신고자 정보는 필드가 없다. 삭제·숨김이면 404 |
-| POST | `/found-items` | 로그인 | 신고 등록(multipart). 같은 사용자가 같은 내용(물품명·종류·발견 날짜·발견 장소)을 60초 안에 다시 보내면 409(중복 제출 방지, 동시 요청도 1건만). `request` 필드: `title*, categoryId*, foundDate*, foundBuildingId 또는 foundLocation*, custodyType*, description, privateFeatures, foundTime, foundLocationDetail, foundLatitude/foundLongitude, storageId 또는 storageLocation(전달 완료일 때 필수), storageLocationDetail, storageLatitude/storageLongitude, representativeImageIndex`. 201 |
+| POST | `/found-items` | 로그인 | 신고 등록(multipart). 같은 사용자가 같은 내용(물품명·종류·발견 날짜·발견 장소)을 60초 안에 다시 보내면 409(중복 제출 방지, 동시 요청도 1건만). `request` 필드: `title*, categoryId*, foundDate*, foundBuildingId 또는 foundLocation*, custodyType*, description, privateFeatures, foundTime, foundLocationDetail, foundLatitude/foundLongitude, storageId 또는 storageLocation(HANDED_OVER일 때 필수), storageLocationDetail, storageLatitude/storageLongitude, representativeImageIndex`. 201 |
 | PATCH | `/found-items/{id}` | 작성자 | 수정(multipart, 같은 필드 + `keepImageUrls`, `representativeImageUrl`). 반환 진행 중·완료·숨김·처리 중 신청이 있으면 409 |
 | DELETE | `/found-items/{id}` | 작성자 | 삭제(Soft Delete: `deleted_at`). 수정과 같은 제한 |
 
@@ -112,7 +112,7 @@
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/categories` | 6종(전자기기, 지갑·카드, 열쇠, 의류·잡화, 도서·문구, 기타) |
-| GET | `/campus-buildings` | 교내 건물(좌표는 시연용 설정값) |
+| GET | `/campus-buildings` | 관리자가 등록한 교내 건물 |
 | GET | `/storage-locations?buildingId=` | 사용 중인 공식 보관 장소(문의처·운영 시간·수령 안내 포함) |
 
 ## 7. 관리자 `/admin` (ROLE_ADMIN)
@@ -121,7 +121,7 @@
 |---|---|---|
 | GET | `/admin/found-items` | 전체 습득물(숨김 포함, 삭제 제외). `keyword`(비공개 특징도 검색), `status`, `categoryId`, `page`, `size`. 응답에 비공개 특징, `allowedStatuses`(지금 바꿀 수 있는 상태), `pendingReturnRequests` |
 | PATCH | `/admin/found-items/{id}/status` | `{ status }`: `REPORTED`·`STORED`·`HIDDEN`만. 반환 진행·완료는 반환 신청 처리로만 바뀐다. 처리 중인 신청이 있으면 숨길 수 없음(409) |
-| PATCH | `/admin/found-items/{id}/storage` | 실제 보관 위치 지정 `{ custodyType, storageId \| storageLocation, storageLocationDetail, … }`. 전달 완료로 지정하면 '신고 접수'는 '보관 중'이 된다. 반환 완료 물품은 409 |
+| PATCH | `/admin/found-items/{id}/storage` | 실제 보관 위치 지정 `{ custodyType, storageId \| storageLocation, storageLocationDetail, … }`. HANDED_OVER(관리 부서에 전달)로 지정하면 '신고 접수'는 '보관 중'이 된다. 반환 완료 물품은 409 |
 | PATCH | `/admin/found-items/{id}/found-location` | 발견 위치 수정 `{ foundBuildingId, foundLocation, foundLocationDetail, foundLatitude, foundLongitude }` |
 | GET | `/admin/lost-reports` | 전체 분실 신고(모든 상태). `keyword`, `status`, `page`, `size` |
 | PATCH | `/admin/lost-reports/{id}/status` | `{ status: SEARCHING\|FOUND\|CLOSED }` 관리자가 분실 신고의 상태만 바꾼다(내용은 그대로, 같은 상태면 409). 응답에 신고자 정보 없음 |
@@ -129,9 +129,11 @@
 | PATCH | `/admin/return-requests/{id}/status` | `{ status: APPROVED\|REJECTED\|COMPLETED, comment }`. 반려는 `comment` 필수. 대기→승인·반려, 승인→반환 완료·반려(승인 철회). 반환 완료 시 남은 대기 신청은 자동 반려 |
 | POST | `/admin/campus-buildings` | 건물 등록 `{ buildingName, latitude, longitude, description }`(이름 중복·좌표 범위 검증) |
 | PATCH | `/admin/campus-buildings/{id}` | 건물 수정 |
+| DELETE | `/admin/campus-buildings/{id}` | 건물 삭제. 보관 장소·습득물·분실 신고가 쓰고 있으면 409 `CONFLICT`(이유 메시지) |
 | GET | `/admin/storage-locations` | 사용 중지 포함 전체 보관 장소 |
 | POST | `/admin/storage-locations` | 등록 `{ buildingId, storageName, latitude, longitude, detailLocation, description, contactPhone, operatingHours, pickupGuide, active }`(좌표 생략 시 건물 좌표) |
 | PATCH | `/admin/storage-locations/{id}` | 수정(`active:false`로 사용 중지) |
+| DELETE | `/admin/storage-locations/{id}` | 보관 장소 삭제. 보관 기록이 있는 습득물이 있으면 409 `CONFLICT`(대신 사용 중지) |
 
 ## 8. 개발용 `/dev` (dev 프로필 + ADMIN)
 
