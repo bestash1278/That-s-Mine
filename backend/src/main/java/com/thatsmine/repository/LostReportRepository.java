@@ -16,6 +16,9 @@ import java.util.Optional;
 
 @Repository
 public interface LostReportRepository extends JpaRepository<LostReport, Long> {
+    /** 이 건물을 분실 장소로 쓰는 분실 신고 수 (삭제 표시된 것 포함 — DB 외래키가 남아 있으므로) */
+    long countByLostBuilding_BuildingId(Long buildingId);
+
     @Query("SELECT l FROM LostReport l WHERE l.deletedAt IS NULL AND l.reportId = :reportId")
     Optional<LostReport> findByIdNotDeleted(@Param("reportId") Long reportId);
 

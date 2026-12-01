@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Archive, Building2, Plus } from 'lucide-react';
 import Button from '../common/Button.jsx';
+import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import ErrorState from '../common/ErrorState.jsx';
 import Input from '../common/Input.jsx';
 import LoadingState from '../common/LoadingState.jsx';
@@ -11,6 +12,8 @@ import PickedLocation from '../map/PickedLocation.jsx';
 import {
   createBuilding,
   createStorageLocation,
+  deleteBuilding,
+  deleteStorageLocation,
   getAdminStorageLocations,
   updateBuilding,
   updateStorageLocation,
@@ -26,10 +29,13 @@ const toNumber = (value) => {
   return Number.isFinite(n) ? n : NaN;
 };
 
-/** 교내 건물과 공식 보관 장소 관리. 좌표는 "시연용" 설정값이므로 실제 위치로 확정하지 않는다. */
+/** 교내 건물과 공식 보관 장소 관리(등록·수정·삭제). 사용 중인 장소는 서버가 삭제를 막고 이유를 알려 준다. */
 export default function AdminPlaces({ onNotice }) {
   const [state, setState] = useState({ loading: true, error: null, buildings: [], storages: [] });
   const [dialog, setDialog] = useState(null); // { type: 'building' | 'storage', value? }
+  // 삭제 확인: { type: 'building' | 'storage', id, name }
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleteState, setDeleteState] = useState({ busy: false, error: null });
 
   const load = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true, error: null }));
@@ -49,6 +55,32 @@ export default function AdminPlaces({ onNotice }) {
     setDialog(null);
     onNotice?.(message);
     load();
+  };
+
+  const askDelete = (target) => {
+    setDeleteState({ busy: false, error: null });
+    setPendingDelete(target);
+  };
+  const closeDelete = () => {
+    if (deleteState.busy) return;
+    setPendingDelete(null);
+    setDeleteState({ busy: false, error: null });
+  };
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleteState({ busy: true, error: null });
+    try {
+      if (pendingDelete.type === 'building') await deleteBuilding(pendingDelete.id);
+      else await deleteStorageLocation(pendingDelete.id);
+      const name = pendingDelete.name;
+      setPendingDelete(null);
+      setDeleteState({ busy: false, error: null });
+      onNotice?.(`'${name}'을(를) 삭제했어요.`);
+      load();
+    } catch (err) {
+      // 사용 중이라 못 지우면(409) 서버가 이유를 알려 준다. 대화상자에 그대로 보여 준다.
+      setDeleteState({ busy: false, error: toUserError(err, '삭제하지 못했습니다.').message });
+    }
   };
 
   if (state.loading && state.buildings.length === 0) return <LoadingState />;
@@ -75,13 +107,25 @@ export default function AdminPlaces({ onNotice }) {
                 </p>
                 {b.description && <p className="text-sm text-text">{b.description}</p>}
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={() => setDialog({ type: 'building', value: b })}>
-                수정
-              </Button>
+              <div className="flex flex-shrink-0 gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => setDialog({ type: 'building', value: b })}>
+                  수정
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="!border-error !text-error"
+                  aria-label={`${b.buildingName} 삭제`}
+                  onClick={() => askDelete({ type: 'building', id: b.buildingId, name: b.buildingName })}
+                >
+                  삭제
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-sub">건물 좌표는 시연용 설정값이에요. 실제 캠퍼스 위치로 확정된 정보가 아니에요.</p>
+        <p className="text-xs text-sub">보관 장소·습득물·분실 신고가 쓰고 있는 건물은 삭제할 수 없어요.</p>
       </section>
 
       <section aria-labelledby="admin-storages" className="space-y-3">
@@ -111,13 +155,28 @@ export default function AdminPlaces({ onNotice }) {
                   {s.operatingHours || '운영 시간 미입력'} · {s.contactPhone || '문의처 미입력'}
                 </p>
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={() => setDialog({ type: 'storage', value: s })}>
-                수정
-              </Button>
+              <div className="flex flex-shrink-0 gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => setDialog({ type: 'storage', value: s })}>
+                  수정
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="!border-error !text-error"
+                  aria-label={`${s.storageName} 삭제`}
+                  onClick={() => askDelete({ type: 'storage', id: s.storageId, name: s.storageName })}
+                >
+                  삭제
+                </Button>
+              </div>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-sub">사용 중지한 장소는 신고 화면과 보관 위치 지정 목록에서 빠지고, 이미 그곳에 보관된 물품 정보는 그대로 남아요.</p>
+        <p className="text-xs text-sub">
+          사용 중지한 장소는 신고 화면과 보관 위치 지정 목록에서 빠지고, 이미 그곳에 보관된 물품 정보는 그대로 남아요.
+          보관 기록이 있는 장소는 삭제할 수 없으니 사용 중지를 써 주세요.
+        </p>
       </section>
 
       {dialog?.type === 'building' && (
@@ -126,6 +185,17 @@ export default function AdminPlaces({ onNotice }) {
       {dialog?.type === 'storage' && (
         <StorageDialog value={dialog.value} buildings={state.buildings} onClose={() => setDialog(null)} onDone={done} />
       )}
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        title={pendingDelete?.type === 'building' ? '건물 삭제' : '보관 장소 삭제'}
+        message={pendingDelete ? `'${pendingDelete.name}'을(를) 삭제할까요? 삭제하면 되돌릴 수 없어요.` : ''}
+        confirmLabel="삭제"
+        danger
+        busy={deleteState.busy}
+        error={deleteState.error}
+        onConfirm={confirmDelete}
+        onCancel={closeDelete}
+      />
     </div>
   );
 }

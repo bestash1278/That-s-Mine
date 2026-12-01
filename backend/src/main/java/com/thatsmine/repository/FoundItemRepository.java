@@ -19,6 +19,12 @@ import java.util.Optional;
 
 @Repository
 public interface FoundItemRepository extends JpaRepository<FoundItem, Long> {
+    /** 이 건물을 발견 장소로 쓰는 습득물 수 (삭제 표시된 것 포함 — DB 외래키가 남아 있으므로) */
+    long countByFoundBuilding_BuildingId(Long buildingId);
+
+    /** 이 보관 장소를 쓰는 습득물 수 (삭제 표시된 것 포함) */
+    long countByStorage_StorageId(Long storageId);
+
     @Query("SELECT f FROM FoundItem f WHERE f.deletedAt IS NULL AND f.itemId = :itemId")
     Optional<FoundItem> findByIdNotDeleted(@Param("itemId") Long itemId);
 

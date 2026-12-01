@@ -14,4 +14,7 @@ public interface StorageLocationRepository extends JpaRepository<StorageLocation
 
     /** 관리자용: 사용 중지된 장소 포함 */
     List<StorageLocation> findAllByOrderByStorageNameAsc();
+
+    /** 이 건물에 속한 보관 장소 수 (사용 중지 포함) */
+    long countByBuilding_BuildingId(Long buildingId);
 }

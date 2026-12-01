@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -126,6 +127,13 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("SUCCESS", "건물 정보를 수정했습니다.", adminService.updateBuilding(id, request)));
     }
 
+    /** 사용 중인 건물(보관 장소·습득물·분실 신고가 참조)은 409 CONFLICT */
+    @DeleteMapping("/campus-buildings/{id:\\d+}")
+    public ResponseEntity<ApiResponse<Void>> deleteBuilding(@PathVariable Long id) {
+        adminService.deleteBuilding(id);
+        return ResponseEntity.ok(ApiResponse.success("SUCCESS", "건물을 삭제했습니다.", null));
+    }
+
     // ---- 공식 보관 장소
 
     @GetMapping("/storage-locations")
@@ -143,5 +151,12 @@ public class AdminController {
     public ResponseEntity<ApiResponse<AdminStorageLocationDTO>> updateStorageLocation(@PathVariable Long id,
                                                                                       @RequestBody StorageLocationRequest request) {
         return ResponseEntity.ok(ApiResponse.success("SUCCESS", "보관 장소를 수정했습니다.", adminService.updateStorageLocation(id, request)));
+    }
+
+    /** 보관 기록이 있는 장소는 409 CONFLICT (대신 사용 중지) */
+    @DeleteMapping("/storage-locations/{id:\\d+}")
+    public ResponseEntity<ApiResponse<Void>> deleteStorageLocation(@PathVariable Long id) {
+        adminService.deleteStorageLocation(id);
+        return ResponseEntity.ok(ApiResponse.success("SUCCESS", "보관 장소를 삭제했습니다.", null));
     }
 }

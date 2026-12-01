@@ -71,3 +71,15 @@ export async function updateStorageLocation(id, body) {
   const response = await client.patch(`/admin/storage-locations/${id}`, body);
   return response.data?.data;
 }
+
+/** 사용 중인 건물이면 409와 이유 메시지가 온다 */
+export async function deleteBuilding(id) {
+  const response = await client.delete(`/admin/campus-buildings/${id}`);
+  return response.data;
+}
+
+/** 보관 기록이 있는 장소면 409와 이유 메시지가 온다(대신 사용 중지) */
+export async function deleteStorageLocation(id) {
+  const response = await client.delete(`/admin/storage-locations/${id}`);
+  return response.data;
+}
