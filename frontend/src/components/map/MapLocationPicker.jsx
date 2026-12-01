@@ -4,7 +4,7 @@ import Button from '../common/Button.jsx';
 import CampusMap from './CampusMap.jsx';
 import CurrentLocationButton from './CurrentLocationButton.jsx';
 import LocationSearch from './LocationSearch.jsx';
-import { CAMPUS_CENTER } from '../../constants/map.js';
+import { useInitialPosition } from '../../hooks/useInitialPosition.js';
 import { useKakaoLoader } from '../../hooks/useKakaoLoader.js';
 import { nearestBuilding } from '../../utils/mapMarkers.js';
 
@@ -39,6 +39,9 @@ export default function MapLocationPicker({
   const [pin, setPin] = useState(initial?.lat != null ? { lat: Number(initial.lat), lng: Number(initial.lng) } : null);
   const [chosenBuilding, setChosenBuilding] = useState(null);
   const [focus, setFocus] = useState(null);
+  // 기존 위치가 없으면 현재 위치에서 지도를 시작한다(핀은 찍지 않음 — 사용자가 직접 고른다)
+  const hasInitial = initial?.lat != null;
+  const initialPos = useInitialPosition(open && !hasInitial && status !== 'no-key' && status !== 'error');
 
   // 열릴 때마다 처음 값으로
   const [prevOpen, setPrevOpen] = useState(open);
@@ -79,7 +82,7 @@ export default function MapLocationPicker({
 
   const mapAvailable = status === 'ready' && kakao;
   const demoMode = status === 'no-key' || status === 'error';
-  const start = initial?.lat != null ? { lat: Number(initial.lat), lng: Number(initial.lng) } : CAMPUS_CENTER;
+  const start = hasInitial ? { lat: Number(initial.lat), lng: Number(initial.lng) } : initialPos.position;
 
   const selectBuilding = (b) => {
     setChosenBuilding(b);
@@ -170,11 +173,11 @@ export default function MapLocationPicker({
                 지도를 눌러 위치를 찍고, 핀을 끌어서 옮길 수 있어요. 층수·강의실은 신고서의 &lsquo;상세 위치&rsquo;에 적어 주세요.
               </p>
               <div className="relative h-[45vh] min-h-[280px] overflow-hidden rounded border border-gray-200">
-                {mapAvailable ? (
+                {mapAvailable && initialPos.ready ? (
                   <CampusMap
                     kakao={kakao}
                     center={start}
-                    level={initial?.lat != null ? 2 : 3}
+                    level={hasInitial ? 2 : 3}
                     cluster={false}
                     pin={pin}
                     onPinMove={setPin}
@@ -186,7 +189,9 @@ export default function MapLocationPicker({
                     ariaLabel="위치 선택 지도. 건물 목록으로도 선택할 수 있어요."
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center bg-gray-50 text-sm text-sub">지도를 불러오는 중…</div>
+                  <div className="flex h-full items-center justify-center bg-gray-50 text-sm text-sub">
+                    {mapAvailable ? '현재 위치를 확인하는 중…' : '지도를 불러오는 중…'}
+                  </div>
                 )}
                 <CurrentLocationButton
                   className="absolute bottom-3 left-3 z-10"

@@ -8,8 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 사용성 테스트 참여자마다 같은 초기 상태로 되돌린다 (dev 프로필 전용).
- * 카테고리와 검색 동의어(Flyway 관리)는 그대로 두고 나머지 데이터를 지운 뒤 다시 만든다.
+ * 데이터를 처음 상태로 되돌린다 (dev·demo 프로필 전용).
+ * 카테고리와 검색 동의어(Flyway 관리)는 그대로 두고 건물·보관 장소·물품·신고·사용자를 모두 지운 뒤
+ * 시연 계정만 다시 만든다(위치 데이터는 다시 만들지 않는다).
  */
 @Service
 @Profile({"dev", "demo"})

@@ -1,5 +1,5 @@
-// 지도 설정. 학교의 실제 좌표가 정해지지 않았으므로 환경변수로 바꿀 수 있게 하고,
-// 기본값은 시드 데이터(시연용 건물)와 같은 시연용 좌표를 쓴다. 실제 캠퍼스 좌표가 아니다.
+// 지도 설정. 특정 학교에 묶지 않는다. 기본 중심은 환경변수로 바꿀 수 있고,
+// 값이 없으면 서울시청 좌표를 쓴다(현재 위치를 쓸 수 없을 때만 사용).
 const env = import.meta.env || {};
 
 const toNumber = (value, fallback) => {
@@ -11,9 +11,13 @@ const toNumber = (value, fallback) => {
 const rawKey = (env.VITE_KAKAO_MAP_KEY || '').trim();
 export const KAKAO_MAP_KEY = /^your[-_]/i.test(rawKey) ? '' : rawKey;
 
+/**
+ * 기본 지도 중심. 지도는 사용자의 현재 위치에서 시작하고(useInitialPosition),
+ * 현재 위치를 쓸 수 없을 때(권한 거부·실패·미지원)만 이 좌표에서 시작한다.
+ */
 export const CAMPUS_CENTER = {
-  lat: toNumber(env.VITE_CAMPUS_CENTER_LAT, 37.4979),
-  lng: toNumber(env.VITE_CAMPUS_CENTER_LNG, 126.9572),
+  lat: toNumber(env.VITE_CAMPUS_CENTER_LAT, 37.5665),
+  lng: toNumber(env.VITE_CAMPUS_CENTER_LNG, 126.978),
 };
 
 /** 카카오맵 확대 수준(숫자가 작을수록 확대). 3 ≈ 캠퍼스 한 구역 */

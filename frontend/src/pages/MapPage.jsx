@@ -12,7 +12,8 @@ import CurrentLocationButton from '../components/map/CurrentLocationButton.jsx';
 import MapItemPopup from '../components/map/MapItemPopup.jsx';
 import MapLegend from '../components/map/MapLegend.jsx';
 import MapSearchFilter from '../components/map/MapSearchFilter.jsx';
-import { CAMPUS_CENTER, DEFAULT_MAP_LEVEL, DEFAULT_VISIBLE_TYPES } from '../constants/map.js';
+import { DEFAULT_MAP_LEVEL, DEFAULT_VISIBLE_TYPES } from '../constants/map.js';
+import { useInitialPosition } from '../hooks/useInitialPosition.js';
 import { useItemSearch } from '../hooks/useItemSearch.js';
 import { useKakaoLoader } from '../hooks/useKakaoLoader.js';
 import { formatDate } from '../utils/dateUtils.js';
@@ -241,6 +242,12 @@ export default function MapPage() {
   const [selectedKey, setSelectedKey] = useState(null);
   const [focus, setFocus] = useState(null);
   const [listOpen, setListOpen] = useState(false);
+  // 처음 열 때는 현재 위치에서 시작한다(돌아온 경우엔 보던 화면 그대로).
+  // 현재 위치를 못 쓰면 기본 좌표에서 시작한다.
+  const [hadLastView] = useState(() => Boolean(lastView));
+  const mapUsable = sdkStatus !== 'no-key' && sdkStatus !== 'error';
+  const initialPos = useInitialPosition(!hadLastView && mapUsable);
+  const [fallbackNoteVisible, setFallbackNoteVisible] = useState(true);
   const requestSeq = useRef(0);
   const didInitialSearch = useRef(false);
 
@@ -429,14 +436,15 @@ export default function MapPage() {
 
         {/* 지도 */}
         <div className="relative mt-3 h-[55vh] min-h-[320px] overflow-hidden rounded-lg border border-gray-200 lg:mt-0 lg:h-full">
-          {sdkStatus === 'loading' || !kakao ? (
-            <div className="flex h-full items-center justify-center bg-gray-50">
+          {sdkStatus === 'loading' || !kakao || !initialPos.ready ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 bg-gray-50">
               <LoadingState />
+              {!initialPos.ready && <p className="text-sm text-sub">현재 위치를 확인하는 중…</p>}
             </div>
           ) : (
             <CampusMap
               kakao={kakao}
-              center={lastView?.center || CAMPUS_CENTER}
+              center={lastView?.center || initialPos.position}
               level={lastView?.level || DEFAULT_MAP_LEVEL}
               groups={groups}
               selectedKey={selectedKey}
@@ -462,6 +470,23 @@ export default function MapPage() {
             {error && (
               <p role="alert" className="pointer-events-auto rounded bg-white px-3 py-2 text-sm text-error shadow">
                 {error}
+              </p>
+            )}
+            {!hadLastView && initialPos.ready && initialPos.source === 'fallback' && initialPos.reason && fallbackNoteVisible && (
+              <p
+                role="status"
+                className="pointer-events-auto flex items-center gap-2 rounded bg-white/95 px-3 py-2 text-xs text-sub shadow"
+              >
+                {initialPos.reason === 'denied'
+                  ? '위치 권한이 없어 기본 위치에서 시작했어요.'
+                  : '현재 위치를 찾지 못해 기본 위치에서 시작했어요.'}
+                <button
+                  type="button"
+                  onClick={() => setFallbackNoteVisible(false)}
+                  className="min-h-[32px] px-1 font-medium text-primary underline"
+                >
+                  닫기
+                </button>
               </p>
             )}
           </div>
