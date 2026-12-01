@@ -35,7 +35,7 @@ export default function ReportFoundCompletePage() {
         <h2 className="font-bold text-text">다음 안내</h2>
         <ul className="list-disc space-y-2 pl-5 text-sm text-text">
           <li>등록한 물품은 지금부터 분실물 조회에 나타나요.</li>
-          <li>마이페이지의 &lsquo;내가 등록한 습득물&rsquo;에서 내용을 고치거나 삭제할 수 있어요.</li>
+          <li>잘못 적은 내용은 아래 &lsquo;내용 수정&rsquo;이나 물품 상세 화면에서 바로 고칠 수 있어요.</li>
           <li>관리 부서에 물건을 맡기면 보관 장소를 바꿔 주세요. 주인이 찾으러 갈 곳이 정확해져요.</li>
         </ul>
       </Card>
@@ -46,6 +46,13 @@ export default function ReportFoundCompletePage() {
           className="inline-flex min-h-[44px] items-center justify-center rounded bg-primary px-4 font-medium text-white hover:bg-blue-900"
         >
           등록한 물품 보기
+        </Link>
+        <Link
+          to={`/mypage/found-items/${id}/edit`}
+          state={{ returnTo: `/items/${id}` }}
+          className="inline-flex min-h-[44px] items-center justify-center rounded border-2 border-primary px-4 font-medium text-primary hover:bg-blue-50"
+        >
+          내용 수정
         </Link>
         <Link
           to="/report-found"

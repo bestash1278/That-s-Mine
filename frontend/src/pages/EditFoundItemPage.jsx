@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Info, Lock } from 'lucide-react';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
@@ -45,6 +45,10 @@ function focusField(key) {
  */
 export default function EditFoundItemPage() {
   const { id } = useParams();
+  const location = useLocation();
+  // 물품 상세·신고 완료 화면에서 들어왔으면 저장 후 그 화면으로 돌아간다(없으면 마이페이지)
+  const returnTo = location.state?.returnTo || '/mypage?tab=found';
+  const returnState = location.state?.returnState || {};
   const navigate = useNavigate();
   const { loading: refLoading, error: refError, categories, buildings, storageLocations } = useReferenceData();
 
@@ -109,8 +113,8 @@ export default function EditFoundItemPage() {
             <Lock size={18} className="mt-0.5 flex-shrink-0 text-sub" aria-hidden="true" /> {item.lockReason}
           </p>
         </Card>
-        <Link to="/mypage?tab=found" className="inline-flex min-h-[44px] items-center font-medium text-primary underline">
-          마이페이지로 돌아가기
+        <Link to={returnTo} state={returnState} className="inline-flex min-h-[44px] items-center font-medium text-primary underline">
+          {returnTo.startsWith('/mypage') ? '마이페이지로 돌아가기' : '돌아가기'}
         </Link>
       </div>
     );
@@ -188,7 +192,7 @@ export default function EditFoundItemPage() {
         },
         photos.files,
       );
-      navigate('/mypage?tab=found', { replace: true, state: { notice: '습득물 정보를 수정했습니다.' } });
+      navigate(returnTo, { replace: true, state: { ...returnState, notice: '습득물 정보를 수정했습니다.' } });
     } catch (err) {
       const ue = toUserError(err, '수정하지 못했습니다. 잠시 후 다시 시도해 주세요.');
       setErrors(ue.fieldErrors);

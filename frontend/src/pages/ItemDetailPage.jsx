@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
-import { MapPin, Archive, AlertCircle, Phone, Clock, FileText, ArrowLeft } from 'lucide-react';
+import { MapPin, Archive, AlertCircle, Phone, Clock, FileText, ArrowLeft, Pencil, Trash2, UserCheck } from 'lucide-react';
 import { formatDate } from '../utils/dateUtils.js';
 import Button from '../components/common/Button.jsx';
 import Card from '../components/common/Card.jsx';
@@ -9,7 +9,11 @@ import ItemLocationMap from '../components/map/ItemLocationMap.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
 import ErrorState from '../components/common/ErrorState.jsx';
-import client from '../api/client.js';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
+import LockNotice from '../components/mypage/LockNotice.jsx';
+import client, { toUserError } from '../api/client.js';
+import { deleteFoundItem } from '../api/foundItems.js';
+import { getMyFoundItem } from '../api/me.js';
 import { FoundItemStatus } from '../constants/status.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { getReturnEligibility } from '../api/returnRequests.js';
@@ -25,6 +29,12 @@ export default function ItemDetailPage() {
   const { isAuthenticated } = useAuth();
   // 로그인했을 때만: 지금 반환 신청을 할 수 있는지(못 하면 이유)와 내 신청 상태
   const [eligibility, setEligibility] = useState(null);
+  // 로그인했을 때만: 내가 신고한 물품이면 { editable, lockReason }, 아니면 null
+  const [mine, setMine] = useState(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteState, setDeleteState] = useState({ busy: false, error: null });
+  // 수정 후 돌아왔을 때 안내 (한 번만 보여 준다)
+  const [notice, setNotice] = useState(location.state?.notice || null);
   // 추가 사진이 있으면 작은 사진을 눌러 크게 본다
   const [photoIndex, setPhotoIndex] = useState(0);
 
@@ -61,6 +71,33 @@ export default function ItemDetailPage() {
       cancelled = true;
     };
   }, [id, isAuthenticated]);
+
+  // 내 물품인지 확인: 본인 물품 조회 API가 성공하면 내 것이다(남의 물품이면 403/404)
+  useEffect(() => {
+    let cancelled = false;
+    setMine(null);
+    if (!isAuthenticated) return undefined;
+    getMyFoundItem(id)
+      .then((data) => {
+        if (!cancelled) setMine({ editable: Boolean(data?.editable), lockReason: data?.lockReason || null });
+      })
+      .catch(() => {
+        // 남의 물품이거나 확인 실패: 일반 화면(반환 신청)으로 둔다
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, isAuthenticated]);
+
+  const handleDelete = async () => {
+    setDeleteState({ busy: true, error: null });
+    try {
+      await deleteFoundItem(id);
+      navigate('/mypage?tab=found', { replace: true, state: { notice: `'${item?.title || '습득물'}' 신고를 삭제했어요.` } });
+    } catch (err) {
+      setDeleteState({ busy: false, error: toUserError(err, '삭제하지 못했습니다.').message });
+    }
+  };
 
   const handleBack = () => {
     const { state } = location;
@@ -295,9 +332,52 @@ export default function ItemDetailPage() {
         </LocationCard>
       )}
 
+      {notice && (
+        <p role="status" className="flex items-center justify-between gap-2 rounded bg-green-50 p-3 text-sm text-green-900">
+          {notice}
+          <button type="button" onClick={() => setNotice(null)} className="min-h-[32px] px-1 font-medium underline">
+            닫기
+          </button>
+        </p>
+      )}
+
       {/* 하단 액션 버튼 */}
       <div className="fixed lg:relative bottom-16 left-0 right-0 z-30 lg:bottom-auto bg-white border-t lg:border-t-0 p-4 space-y-3 shadow-lg lg:shadow-none">
-        {isReturned ? (
+        {mine ? (
+          <div className="space-y-2">
+            <p className="flex items-center gap-2 text-sm font-medium text-primary">
+              <UserCheck size={18} aria-hidden="true" /> 내가 신고한 물품이에요
+            </p>
+            {!mine.editable && <LockNotice id="item-lock-reason" reason={mine.lockReason} />}
+            <div className="flex gap-2">
+              {mine.editable ? (
+                <Link
+                  to={`/mypage/found-items/${id}/edit`}
+                  state={{ returnTo: `/items/${id}`, returnState: location.state?.from ? { from: location.state.from } : {} }}
+                  className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded border-2 border-primary px-4 font-medium text-primary hover:bg-blue-50"
+                >
+                  <Pencil size={16} aria-hidden="true" /> 수정
+                </Link>
+              ) : (
+                <Button variant="outline" disabled className="flex-1" aria-describedby="item-lock-reason">
+                  <Pencil size={16} className="mr-1" aria-hidden="true" /> 수정
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                disabled={!mine.editable}
+                aria-describedby={mine.editable ? undefined : 'item-lock-reason'}
+                onClick={() => {
+                  setDeleteState({ busy: false, error: null });
+                  setDeleteOpen(true);
+                }}
+                className="flex-1 !border-error !text-error hover:!bg-red-50"
+              >
+                <Trash2 size={16} className="mr-1" aria-hidden="true" /> 삭제
+              </Button>
+            </div>
+          </div>
+        ) : isReturned ? (
           <div className="bg-gray-50 p-3 rounded text-center text-sm text-sub">
             이미 반환된 물품입니다.
           </div>
@@ -320,6 +400,18 @@ export default function ItemDetailPage() {
           <ArrowLeft size={18} className="mr-2" /> 목록으로
         </Button>
       </div>
+
+      <ConfirmDialog
+        isOpen={deleteOpen}
+        title="습득물 신고를 삭제할까요?"
+        message={`'${title}' 신고가 분실물 조회와 지도에서 사라집니다. 삭제한 신고는 되돌릴 수 없어요.`}
+        confirmLabel="삭제"
+        danger
+        busy={deleteState.busy}
+        error={deleteState.error}
+        onConfirm={handleDelete}
+        onCancel={() => !deleteState.busy && setDeleteOpen(false)}
+      />
     </div>
   );
 }
