@@ -63,8 +63,11 @@ export default function MatchList({ reportId, searchQuery }) {
         <>
           <ul className="grid gap-4 sm:grid-cols-2" aria-label="유사 습득물 추천">
             {state.matches.map((match) => (
-              <li key={match.item.itemId} className="space-y-2">
-                <ItemCard item={match.item} />
+              <li key={match.item.itemId} className="flex flex-col gap-2">
+                {/* ItemCard는 h-full이라 감싸지 않으면 li 높이를 다 차지해 아래 이유 상자가 넘친다 */}
+                <div className="flex-1">
+                  <ItemCard item={match.item} />
+                </div>
                 <div className="space-y-1 rounded-lg bg-white p-3 shadow">
                   <span className={`inline-block rounded-full px-3 py-1 text-sm font-medium ${LEVEL_STYLES[match.level] || LEVEL_STYLES.LOW}`}>
                     {match.levelLabel}
