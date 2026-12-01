@@ -40,7 +40,7 @@ public class ReturnRequestController {
     public ResponseEntity<ApiResponse<MyReturnRequestDTO>> create(@PathVariable Long id,
                                                                   @AuthenticationPrincipal AuthUser authUser,
                                                                   @RequestBody CreateReturnRequestRequest request) {
-        Long userId = authService.requireUser(authUser).getUserId();
+        Long userId = authService.requireMember(authUser, "반환 신청").getUserId();
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("CREATED",
                 "반환 신청이 접수되었습니다. 담당자가 소유 여부를 확인합니다.", returnRequestService.create(id, userId, request)));
     }

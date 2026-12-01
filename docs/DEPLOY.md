@@ -2,7 +2,7 @@
 
 작성: 2026-11-22 (13단계). 다른 사람이 **주소 하나 또는 명령 하나**로 결과물을 볼 수 있게 하는 방법을 정리했다.
 
-> **현재 상태: 배포 확인 대기.** 실제 배포(플랫폼 가입·환경변수 입력·배포 실행)는 사용자가 직접 해야 하는 일이라 하지 않았다. 아직 배포 주소가 없고(`docs/DEPLOY_URL.txt` 없음), 배포했다고 쓰지 않는다. 아래 "검증 기록"에 **실제로 실행한 것과 실행하지 못한 것**을 구분해 적었다.
+> **현재 상태(2026-12-01): 사용자가 Render에 배포함 — https://that-s-mine.onrender.com** (`docs/DEPLOY_URL.txt`). 배포 주소에 대한 스모크 테스트 결과는 아직 기록하지 않았다(아래 8번). 아래 "검증 기록"은 2026-11-22에 **실제로 실행한 것과 실행하지 못한 것**을 구분한 기록이다.
 
 ## 1. 배포 형태
 
@@ -18,7 +18,7 @@ React 빌드 결과를 Spring Boot가 함께 제공하는 **단일 서비스**�
 ```
 
 - `Dockerfile`(루트): Node로 프론트 빌드 → Gradle로 jar 빌드(`-PwithFrontend`로 프론트 결과를 jar의 `static/`에 포함) → JRE 이미지로 실행. 기본 프로필은 `demo`.
-- **`demo` 프로필**(배포 시연용, `application-demo.yml`): `JWT_SECRET` 필수, SQL 로그 끔, H2 콘솔 없음, 시연 데이터는 **DB가 비어 있을 때만** 만들고(`[시연용]` 표시) 재시작해도 중복 생성하지 않는다. 시연 계정 비밀번호는 환경변수 `DEMO_ACCOUNT_PASSWORD`로만 받고 기본값이 없다(없거나 8자 미만이면 서버가 한국어 안내와 함께 시작하지 않는다). 시연 데이터 초기화(`POST /api/v1/dev/reset-demo`)는 관리자만 호출할 수 있다.
+- **`demo` 프로필**(배포 시연용, `application-demo.yml`): `JWT_SECRET` 필수, SQL 로그 끔, H2 콘솔 없음, 시연 계정 3개를 **DB에 관리자 계정이 없을 때만** 만들고 재시작해도 중복 생성하지 않는다(2026-12-01부터 물품·건물·보관 장소는 만들지 않는다). 시연 계정 비밀번호는 환경변수 `DEMO_ACCOUNT_PASSWORD`로만 받고 기본값이 없다(없거나 8자 미만이면 서버가 한국어 안내와 함께 시작하지 않는다). 시연 데이터 초기화(`POST /api/v1/dev/reset-demo`)는 관리자만 호출할 수 있다.
 - 비밀값(DB 비밀번호, JWT 키, 시연 계정 비밀번호)은 이미지·저장소에 없고 환경변수로만 들어간다.
 
 ## 2. 추천 조합 (2026-11-22에 공식 문서로 확인)
@@ -82,10 +82,10 @@ React 빌드 결과를 Spring Boot가 함께 제공하는 **단일 서비스**�
 6. **배포를 실행한다.** 첫 빌드는 Node·Gradle 의존성을 받아 몇 분 걸린다. 배포가 끝나면 `https://<서비스 이름>.onrender.com` 주소가 생긴다.
 7. **Kakao 허용 도메인을 추가한다**(지도를 쓸 때). [Kakao Developers](https://developers.kakao.com) → 내 애플리케이션 → 앱 설정의 **플랫폼 → Web**에 위 주소를 사이트 도메인으로 추가한다. 키를 나중에 넣거나 바꾸면 환경변수를 고친 뒤 **다시 배포**해야 한다(빌드 때 들어가므로). 지도를 안 쓰면 이 단계는 건너뛴다.
 8. **첫 배포 후 확인 순서**
-   1. Render 로그에서 `Migrating schema ... to version "4 - revoked tokens"`와 `Started ThatsMineApplication`을 확인한다. Flyway 오류가 나면(특히 TiDB) 로그를 보관하고 대안(Railway)으로 바꾼다.
+   1. Render 로그에서 `Migrating schema ... to version "5 - custody left at location"`(2026-12-01 이후)와 `Started ThatsMineApplication`을 확인한다. Flyway 오류가 나면(특히 TiDB) 로그를 보관하고 대안(Railway)으로 바꾼다.
    2. 주소를 열어 홈 화면이 나오는지 확인한다(처음에는 잠에서 깨는 데 1분쯤 걸릴 수 있다).
    3. `powershell -ExecutionPolicy Bypass -File .\scripts\smoke-test.ps1 -BaseUrl https://<주소>` 를 실행한다(시연 계정 비밀번호는 실행할 때 입력한다).
-   4. `user2@demo.local`로 로그인해 마이페이지, 과업 A(`파란색 파우치` 검색 → 상세)를 직접 확인한다.
+   4. `admin@demo.local`로 로그인해 관리자 화면이 열리는지, 장소 관리에서 건물·보관 장소를 등록할 수 있는지 확인한다. 그다음 `user2@demo.local`로 습득물을 하나 신고해 조회·상세에 나오는지 확인한다(시연 물품은 더 이상 자동으로 만들지 않는다).
 9. **주소를 기록한다.** `docs/DEPLOY_URL.txt`에 주소 한 줄을 적고, `scripts/smoke-test.ps1` 결과를 아래 "배포 확인 결과"에 붙이거나 `run-all.ps1 -From 13 -To 13`을 다시 실행해 기록하게 한다.
 
 ### 4-1. 사진 저장소(Supabase) 준비
@@ -124,9 +124,37 @@ Docker 없이 같은 결과물을 확인하려면 `powershell -ExecutionPolicy B
 - 수정 화면에서 지운 사진은 DB에서만 빠지고 저장소 파일은 남긴다(기존 정책, 이력 보존). 등록이 실패해 롤백되면 그때 올린 파일은 지운다.
 - 무료 플랜의 월 750시간이 끝나면 서비스가 정지된다. 평가 직전에 한 번 열어 두는 것이 안전하다.
 - 중복 제출 방지는 서버 한 대 기준이다. Render 무료는 한 대라 문제없지만 여러 대로 늘리면 DB 제약이 필요하다.
-- 시연 데이터 초기화는 관리자 API뿐이고 화면 버튼은 없다(요청에 따라 만들지 않음). 시연 계정은 DB가 비었을 때 한 번 만들어진다. 비밀번호를 바꾸려면 `reset-demo`(관리자로 로그인해 호출) 또는 DB를 비우고 새 비밀번호로 재시작해야 한다.
+- 데이터 초기화는 관리자 API뿐이고 화면 버튼은 없다(요청에 따라 만들지 않음). 시연 계정은 관리자 계정이 없을 때 한 번 만들어진다. 그 뒤에 `DEMO_ACCOUNT_PASSWORD`를 바꿔도 **계정 비밀번호는 바뀌지 않는다**. 비밀번호를 바꾸려면 `reset-demo`(관리자로 로그인해 호출) 또는 아래 6-1처럼 DB를 비우고 재시작해야 한다.
 - TiDB Cloud Starter에서의 Flyway 동작, Render 환경에서의 실제 빌드는 **확인하지 못했다**.
 - Kakao 키는 화면 번들에 들어가는 공개 키다. 반드시 허용 도메인으로 제한한다.
+
+
+### 6-1. 배포 DB 초기화 (2026-12-01)
+
+**A. 관리자 비밀번호를 알 때** — 새 코드가 배포된 뒤 PC의 PowerShell에서 실행한다. 비밀번호는 실행할 때 입력한다.
+
+```powershell
+$base = "https://that-s-mine.onrender.com"
+$body = @{ email = "admin@demo.local"; password = Read-Host "관리자 비밀번호" } | ConvertTo-Json
+$login = Invoke-RestMethod -Method Post -Uri "$base/api/v1/auth/login" -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Method Post -Uri "$base/api/v1/dev/reset-demo" -Headers @{ Authorization = "Bearer $($login.data.accessToken)" }
+```
+
+**B. 관리자 비밀번호를 모를 때** — TiDB Cloud SQL Editor에서 **한 줄씩** 실행한다(여러 줄을 한 번에 붙여 넣으면 커서가 있는 문장만 실행되어 외래키 오류가 날 수 있다). 카테고리·검색 동의어는 지우지 않는다.
+
+```sql
+DELETE FROM thatsmine.return_requests;
+DELETE FROM thatsmine.found_item_images;
+DELETE FROM thatsmine.found_items;
+DELETE FROM thatsmine.lost_report_images;
+DELETE FROM thatsmine.lost_reports;
+DELETE FROM thatsmine.storage_locations;
+DELETE FROM thatsmine.campus_buildings;
+DELETE FROM thatsmine.revoked_tokens;
+DELETE FROM thatsmine.users;
+```
+
+그다음 Render에서 **Restart service**(또는 새 배포)를 하면 지금의 `DEMO_ACCOUNT_PASSWORD`로 시연 계정 3개가 다시 만들어진다. 로그에 "시연 데이터를 만들었습니다"가 보이면 정상이다. Supabase에 올라간 사진 파일은 DB와 별개라 남는다(필요하면 버킷을 비운다). 두 방법 모두 **되돌릴 수 없다**.
 
 ## 7. 검증 기록 (2026-11-22)
 
@@ -152,8 +180,8 @@ Docker 없이 같은 결과물을 확인하려면 `powershell -ExecutionPolicy B
 
 ## 8. 배포 확인 결과
 
-**배포 확인 대기** — 사용자가 위 4번을 마치고 `docs/DEPLOY_URL.txt`에 주소를 적은 뒤 스모크 테스트를 실행하면 이 칸에 결과를 기록한다.
+배포 주소는 있음(2026-12-01). 사용자가 위 4번을 마치고 `docs/DEPLOY_URL.txt`에 주소를 적은 뒤 스모크 테스트를 실행하면 이 칸에 결과를 기록한다.
 
 | 일시 | 주소 | 스모크 테스트 결과 |
 |---|---|---|
-| (대기) | (배포 후 입력) | (대기) |
+| 2026-12-01 | https://that-s-mine.onrender.com | (미실행) 사용자가 배포함. 스모크 테스트 결과는 아직 기록하지 않음 |

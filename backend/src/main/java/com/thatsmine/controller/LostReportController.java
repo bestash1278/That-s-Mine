@@ -99,7 +99,7 @@ public class LostReportController {
             @RequestPart("request") String request,
             @RequestPart(value = "images", required = false) List<MultipartFile> images) throws IOException {
         LostReportRequest body = objectMapper.readValue(request, LostReportRequest.class);
-        Long userId = authService.requireUser(authUser).getUserId();
+        Long userId = authService.requireMember(authUser, "분실 신고").getUserId();
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("SUCCESS", "분실 신고가 접수되었습니다.", submissionGuard.runExclusive(userId, () -> lostReportService.create(body, images, userId))));
     }

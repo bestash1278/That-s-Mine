@@ -45,9 +45,11 @@ export default function LoginPage() {
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      await login(form);
+      const loggedIn = await login(form);
       clearNotice();
-      navigate(redirect, { replace: true });
+      // 관리자가 특별히 갈 곳 없이 로그인하면 관리자 화면으로
+      const isAdminUser = loggedIn?.role === 'ADMIN';
+      navigate(isAdminUser && redirect === '/' ? '/admin' : redirect, { replace: true });
     } catch (err) {
       const { message, fieldErrors } = toUserError(err, '로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
       setErrors(fieldErrors);

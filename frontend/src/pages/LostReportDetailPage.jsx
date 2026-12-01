@@ -8,6 +8,7 @@ import ErrorState from '../components/common/ErrorState.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
 import StatusBadge from '../components/common/StatusBadge.jsx';
 import LostReportStatusActions from '../components/lost-report/LostReportStatusActions.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import MatchList from '../components/lost-report/MatchList.jsx';
 import { deleteLostReport, getLostReport } from '../api/lostReports.js';
 import { toUserError } from '../api/client.js';
@@ -20,6 +21,7 @@ import { describeLostLocation, formatLostPeriod } from '../utils/lostReportForm.
 export default function LostReportDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const { hash } = useLocation();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -138,7 +140,7 @@ export default function LostReportDetailPage() {
           </div>
         </dl>
 
-        {!report.mine && (
+        {!report.mine && !isAdmin && (
           <p className="rounded bg-gray-50 p-3 text-sm text-sub">
             이 물건을 주웠다면 습득물로 신고해 주세요. 신고자 연락처는 공개되지 않아요.{' '}
             <Link to="/report-found" className="font-medium text-primary underline">

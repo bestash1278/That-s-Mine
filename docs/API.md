@@ -45,6 +45,7 @@
 
 ### 상태값 (프론트·백엔드 같은 문자열)
 - 습득물 `status`: `REPORTED` 신고 접수, `STORED` 보관 중, `RETURN_PENDING` 반환 진행 중, `RETURNED` 반환 완료, `HIDDEN` 숨김 처리
+- 관리자 계정(`ADMIN`)은 관리 기능 전용: 습득물 신고(`POST /found-items`), 분실 신고(`POST /lost-reports`), 반환 신청(`POST /found-items/{id}/return-requests`)은 403 `FORBIDDEN`
 - 보관 유형 `custodyType`(처리 상태와 독립): `LEFT_AT_LOCATION` 습득 위치에 그대로 둠(반환 신청 불가, 발견 위치에서 직접 확인), `HANDED_OVER` 관리 부서에 전달, `TEMPORARY` 습득자가 임시 보관
 - 분실 신고 `status`: `SEARCHING`, `FOUND`, `CLOSED`
 - 반환 신청 `status`: `PENDING`, `APPROVED`, `REJECTED`, `COMPLETED`, `CANCELLED`
@@ -139,7 +140,7 @@
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| POST | `/dev/reset-demo` | 시연 데이터 초기화(평가 과업을 같은 상태에서 시작하기 위함). 계정이 다시 만들어져 기존 로그인은 만료된다. dev 프로필이 아니면 이 경로 자체가 없다 |
+| POST | `/dev/reset-demo` | 데이터 초기화. 2026-12-01부터 건물·보관 장소·물품·신고·반환 신청·회원을 모두 지우고 **시연 계정 3개만** 다시 만든다(되돌릴 수 없음). 기존 로그인은 만료된다. dev 프로필이 아니면 이 경로 자체가 없다 |
 
 ## 9. 업로드 사진
 

@@ -26,7 +26,7 @@ export default function ItemDetailPage() {
   const [item, setItem] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
   // 로그인했을 때만: 지금 반환 신청을 할 수 있는지(못 하면 이유)와 내 신청 상태
   const [eligibility, setEligibility] = useState(null);
   // 로그인했을 때만: 내가 신고한 물품이면 { editable, lockReason }, 아니면 null
@@ -343,7 +343,14 @@ export default function ItemDetailPage() {
 
       {/* 하단 액션 버튼 */}
       <div className="fixed lg:relative bottom-16 left-0 right-0 z-30 lg:bottom-auto bg-white border-t lg:border-t-0 p-4 space-y-3 shadow-lg lg:shadow-none">
-        {mine ? (
+        {isAdmin ? (
+          <div className="space-y-2 rounded bg-gray-50 p-3 text-center text-sm text-text">
+            <p>관리자 계정은 반환 신청을 할 수 없어요. 이 물품의 상태·보관 위치는 관리자 화면에서 관리해요.</p>
+            <Link to="/admin" className="inline-flex min-h-[44px] items-center font-medium text-primary underline">
+              관리자 화면으로
+            </Link>
+          </div>
+        ) : mine ? (
           <div className="space-y-2">
             <p className="flex items-center gap-2 text-sm font-medium text-primary">
               <UserCheck size={18} aria-hidden="true" /> 내가 신고한 물품이에요

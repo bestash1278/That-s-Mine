@@ -49,4 +49,13 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('관리자만 사용할 수 있는 화면이에요')).toBeInTheDocument();
     expect(screen.queryByText('신고 화면')).not.toBeInTheDocument();
   });
+
+  it('memberOnly 화면은 관리자에게 막는다', () => {
+    authState.status = 'authenticated';
+    authState.isAdmin = true;
+    renderAt('/report-found', { memberOnly: true });
+    expect(screen.getByRole('heading', { name: '관리자 계정으로는 사용할 수 없는 기능이에요' })).toBeInTheDocument();
+    expect(screen.queryByText('신고 화면')).not.toBeInTheDocument();
+    authState.isAdmin = false;
+  });
 });

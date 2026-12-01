@@ -12,6 +12,7 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import Pagination from '../components/common/Pagination.jsx';
 import Card from '../components/common/Card.jsx';
 import client from '../api/client.js';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import { useItemSearch } from '../hooks/useItemSearch.js';
 import { useReferenceData } from '../hooks/useReferenceData.js';
 import { CATEGORIES } from '../constants/categories.js';
@@ -26,6 +27,7 @@ const STATUS_OPTIONS = ['REPORTED', 'STORED', 'RETURN_PENDING', 'RETURNED'].map(
 
 export default function ItemsPage() {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const location = useLocation();
   const { filters, updateFilter, removeFilter, clearAllFilters, setPage } = useItemSearch();
   const { buildings } = useReferenceData();
@@ -277,8 +279,8 @@ export default function ItemsPage() {
       ) : items.length === 0 ? (
         <EmptyState
           message="조건에 맞는 물품이 없습니다."
-          actionLabel="분실 신고하기"
-          onAction={handleReportLost}
+          actionLabel={isAdmin ? undefined : '분실 신고하기'}
+          onAction={isAdmin ? undefined : handleReportLost}
         />
       ) : (
         <>

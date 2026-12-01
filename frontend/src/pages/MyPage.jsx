@@ -18,13 +18,17 @@ const TABS = [
  * 마이페이지 (SPEC §14): 회원 정보 수정, 내 습득물·분실 신고·반환 신청 목록, 상태 확인, 수정·삭제, 로그아웃
  * 선택한 탭은 주소(?tab=)에 남겨서 수정 화면에 갔다가 돌아와도 같은 탭이 열린다.
  */
+const ADMIN_TABS = TABS.filter((t) => t.key === 'profile');
+
 export default function MyPage() {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  // 관리자는 신고·신청을 하지 않으므로 '내 정보'만 보여 준다
+  const tabs = isAdmin ? ADMIN_TABS : TABS;
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
-  const active = TABS.some((t) => t.key === tabFromUrl) ? tabFromUrl : 'profile';
+  const active = tabs.some((t) => t.key === tabFromUrl) ? tabFromUrl : 'profile';
   const [notice, setNotice] = useState(location.state?.notice || '');
   const tabRefs = useRef({});
 
@@ -44,12 +48,12 @@ export default function MyPage() {
 
   // 탭 목록에서 화살표·Home·End로 이동 (WAI-ARIA 탭 패턴)
   const onKeyDown = (e) => {
-    const index = TABS.findIndex((t) => t.key === active);
+    const index = tabs.findIndex((t) => t.key === active);
     let next = null;
-    if (e.key === 'ArrowRight') next = TABS[(index + 1) % TABS.length];
-    else if (e.key === 'ArrowLeft') next = TABS[(index - 1 + TABS.length) % TABS.length];
-    else if (e.key === 'Home') next = TABS[0];
-    else if (e.key === 'End') next = TABS[TABS.length - 1];
+    if (e.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+    else if (e.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+    else if (e.key === 'Home') next = tabs[0];
+    else if (e.key === 'End') next = tabs[tabs.length - 1];
     if (next) {
       e.preventDefault();
       select(next.key, true);
@@ -60,7 +64,11 @@ export default function MyPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className="text-2xl font-bold text-text">마이페이지</h1>
-        {user && <p className="mt-1 text-sm text-sub">{user.nickname}님의 신고와 신청을 관리할 수 있어요.</p>}
+        {user && (
+          <p className="mt-1 text-sm text-sub">
+            {isAdmin ? '관리자 계정 정보를 바꿀 수 있어요.' : `${user.nickname}님의 신고와 신청을 관리할 수 있어요.`}
+          </p>
+        )}
       </div>
 
       {notice && (
@@ -78,8 +86,8 @@ export default function MyPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="마이페이지 메뉴" onKeyDown={onKeyDown} className="grid grid-cols-4 rounded-lg border border-gray-200 bg-white p-1">
-        {TABS.map((tab) => {
+      <div role="tablist" aria-label="마이페이지 메뉴" onKeyDown={onKeyDown} className={`grid ${tabs.length === 1 ? 'grid-cols-1' : 'grid-cols-4'} rounded-lg border border-gray-200 bg-white p-1`}>
+        {tabs.map((tab) => {
           const selected = tab.key === active;
           return (
             <button

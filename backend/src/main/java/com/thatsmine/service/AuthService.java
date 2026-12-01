@@ -8,6 +8,7 @@ import com.thatsmine.dto.auth.UserDTO;
 import com.thatsmine.entity.User;
 import com.thatsmine.enums.UserRole;
 import com.thatsmine.exception.FieldValidationException;
+import com.thatsmine.exception.ForbiddenException;
 import com.thatsmine.exception.UnauthorizedException;
 import com.thatsmine.repository.UserRepository;
 import com.thatsmine.security.AuthUser;
@@ -121,6 +122,19 @@ public class AuthService {
         }
         return userRepository.findById(authUser.userId())
                 .orElseThrow(() -> new UnauthorizedException("로그인 정보가 만료되었습니다. 다시 로그인해 주세요."));
+    }
+
+    /**
+     * 일반 회원만 할 수 있는 기능(습득물 신고·분실 신고·반환 신청)에서 쓴다.
+     * 관리자 계정은 관리 기능만 쓰도록 막는다(DB의 역할로 판단 — 토큰 값만 믿지 않는다).
+     */
+    @Transactional(readOnly = true)
+    public User requireMember(AuthUser authUser, String action) {
+        User user = requireUser(authUser);
+        if (user.getRole() == UserRole.ADMIN) {
+            throw new ForbiddenException("관리자 계정으로는 " + action + "을(를) 할 수 없어요. 일반 회원 계정으로 이용해 주세요.");
+        }
+        return user;
     }
 
     private AuthResponse toAuthResponse(User user) {

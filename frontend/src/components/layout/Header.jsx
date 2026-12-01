@@ -10,6 +10,13 @@ const NAV_ITEMS = [
   { path: '/map', label: '지도 조회' },
 ];
 
+// 관리자는 관리 기능과 조회만 (신고·반환 신청 메뉴 없음)
+const ADMIN_NAV_ITEMS = [
+  { path: '/admin', label: '관리자' },
+  { path: '/items', label: '분실물 조회' },
+  { path: '/map', label: '지도 조회' },
+];
+
 /** PC 상단 내비게이션 (SPEC §6) */
 export default function Header() {
   const { isAuthenticated, isAdmin, user, status } = useAuth();
@@ -29,23 +36,18 @@ export default function Header() {
         </Link>
 
         <nav aria-label="주요 메뉴" className="flex gap-5">
-          {NAV_ITEMS.map((item) => (
+          {(isAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS).map((item) => (
             <NavLink key={item.path} to={item.path} end={item.end} className={linkClass}>
               {item.label}
             </NavLink>
           ))}
-          {isAdmin && (
-            <NavLink to="/admin" className={linkClass}>
-              관리자
-            </NavLink>
-          )}
         </nav>
 
         <div className="flex items-center gap-4" aria-live="polite">
           {status === 'loading' ? null : isAuthenticated ? (
             <>
               <NavLink to="/mypage" className={linkClass}>
-                마이페이지<span className="sr-only"> ({user?.nickname})</span>
+                {isAdmin ? '내 정보' : '마이페이지'}<span className="sr-only"> ({user?.nickname})</span>
               </NavLink>
               <button
                 type="button"

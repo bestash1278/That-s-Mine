@@ -98,8 +98,8 @@ public class FoundItemController {
 
         CreateFoundItemRequest createRequest = objectMapper.readValue(request, CreateFoundItemRequest.class);
 
-        // 신고자는 항상 로그인한 사용자. 요청 본문의 값은 쓰지 않는다.
-        Long reporterId = authService.requireUser(authUser).getUserId();
+        // 신고자는 항상 로그인한 일반 회원(관리자 불가). 요청 본문의 값은 쓰지 않는다.
+        Long reporterId = authService.requireMember(authUser, "습득물 신고").getUserId();
 
         // 같은 사용자의 등록 요청은 한 번에 하나씩 처리해 동시에 들어온 중복 요청도 걸러낸다
         PublicFoundItemDTO response = submissionGuard.runExclusive(reporterId,
